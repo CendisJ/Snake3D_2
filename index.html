@@ -84,6 +84,7 @@ h2{font-size:28px;margin:6px 0 18px;color:#c7ffd0}
       <button id="playBtn">▶ PLAY</button>
       <button id="skinsBtn">🎨 SKINS</button>
       <button id="settingsBtn">⚙ SETTINGS</button>
+      <button id="accountBtn">👤 ÚČET</button>
     </div>
     <div class="smallrow"><span class="pill">🍎 Jablíčka: <b id="menuCoins">0</b></span></div>
     <p class="info">Pohyb: táhni prstem nebo myší směrem, kterým chceš jet.</p>
@@ -102,6 +103,17 @@ h2{font-size:28px;margin:6px 0 18px;color:#c7ffd0}
     <p class="info">Hudba se spustí po zapnutí. Je vytvořená přímo pro tuto hru.</p>
     <button class="back" id="settingsBack">← ZPĚT</button>
   </div>
+  <div class="panel" id="accountPanel" style="display:none">
+    <h2>👤 HRÁČSKÝ ÚČET</h2>
+    <p class="sub" id="accountStatus">Přihlas se nebo si vytvoř účet. Postup se pak bude ukládat online.</p>
+    <input id="accountNickname" type="text" maxlength="20" placeholder="Přezdívka (při registraci)" autocomplete="nickname" style="width:100%;margin:6px 0;padding:12px;border-radius:12px;border:1px solid #47745b;background:#071b13;color:#f2fff7">
+    <input id="accountEmail" type="email" placeholder="E-mail" autocomplete="email" style="width:100%;margin:6px 0;padding:12px;border-radius:12px;border:1px solid #47745b;background:#071b13;color:#f2fff7">
+    <input id="accountPassword" type="password" placeholder="Heslo" autocomplete="current-password" style="width:100%;margin:6px 0;padding:12px;border-radius:12px;border:1px solid #47745b;background:#071b13;color:#f2fff7">
+    <button id="registerBtn" style="width:100%;margin-top:10px">VYTVOŘIT ÚČET</button>
+    <button id="loginBtn" style="width:100%;margin-top:10px">PŘIHLÁSIT SE</button>
+    <button id="logoutBtn" style="width:100%;margin-top:10px;display:none">ODHLÁSIT SE</button>
+    <button class="back" id="accountBack">← ZPĚT</button>
+  </div>
   <div class="panel" id="gameOverPanel" style="display:none">
     <h1 style="font-size:52px">GAME OVER</h1>
     <p class="sub">Tvůj had narazil! Zkus to znovu.</p>
@@ -110,6 +122,7 @@ h2{font-size:28px;margin:6px 0 18px;color:#c7ffd0}
     <button class="back" id="gameOverMenuBtn">HLAVNÍ MENU</button>
   </div>
 </div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (() => {
 'use strict';
@@ -117,6 +130,11 @@ const $ = id => document.getElementById(id);
 const canvas = $('canvas'), ctx = canvas.getContext('2d');
 const overlay = $('overlay'), gameEl = $('game');
 const STORE = 'snakeInfiniteSave_v3';
+const SUPABASE_URL = 'https://snilbvfzzyprgkhfofzr.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_EOPBRM7-Yhp8KjU4uJ-sww_tLo1sVjA';
+const cloud = window.supabase?.createClient(SUPABASE_URL, SUPABASE_KEY);
+let authUser = null, cloudSaveTimer = null, cloudLoading = false;
+let totalXp = 0, bestLength = 260;
 const skins = [
   {name:'Classic',price:0,color:'#67ef85',head:'#baffc2'},
   {name:'Ocean',price:35,color:'#42c9ff',head:'#b4f0ff'},
@@ -137,6 +155,8 @@ let xp = 0, running = false, paused = false, lastTime = 0, elapsed = 0;
 let worldX = 0, worldY = 0, angle = 0, targetAngle = 0;
 let foods = [], particles = [], audioCtx = null, musicOn = save.musicOn !== false, musicTimer = null;
 let bots = [];
+totalXp = Math.max(0, Number(save.totalXp)||0);
+bestLength = Math.max(260, Number(save.bestLength)||260);
 const BOT_COLORS = ['#ff9b48','#42c9ff','#bb83ff','#ff5573','#e6ed50','#5ce0c0'];
 const BASE_SPEED = 105, TAU = Math.PI * 2;
 const GRID_SIZE = 48;
@@ -147,8 +167,9 @@ const snake = {length:START_SNAKE_LENGTH, points:[]};
 let width=0,height=0,dpr=1, pointerX=0,pointerY=0;
 function loadSave(){try{return JSON.parse(localStorage.getItem(STORE))||{};}catch(e){return {};}}
 function persist(){
-  save={coins,selectedSkin,unlocked:[...unlocked],speedLevel,incomeLevel,agilityLevel,rangeLevel,musicOn};
+  save={coins,selectedSkin,unlocked:[...unlocked],speedLevel,incomeLevel,agilityLevel,rangeLevel,musicOn,totalXp,bestLength};
   try{localStorage.setItem(STORE,JSON.stringify(save));}catch(e){}
+  queueCloudSave();
 }
 function resize(){
   dpr=Math.min(window.devicePixelRatio||1,2);
@@ -340,7 +361,7 @@ function updateBots(dt){
 }
 function showPanel(name){
   overlay.style.display='flex';
-  ['mainPanel','skinsPanel','settingsPanel'].forEach(id=>$(id).style.display='none');
+  ['mainPanel','skinsPanel','settingsPanel','accountPanel','gameOverPanel'].forEach(id=>$(id).style.display='none');
   $(name).style.display='block';
 }
 function startGame(){
@@ -378,7 +399,9 @@ function move(dt){
     const pickupRadius=rangeLevel>0?rangeLevel*GRID_SIZE+f.r: f.r+14;
     if(dx*dx+dy*dy<pickupRadius*pickupRadius){
       xp=Math.max(0,xp+f.xp);
+      totalXp+=f.xp;
       snake.length+=12;
+      bestLength=Math.max(bestLength,snake.length);
       const reward=Math.round(f.coins*(1+1.5*incomeLevel));
       coins=Math.max(0,coins+reward);
       for(let p=0;p<7;p++)particles.push({x:f.x,y:f.y,vx:(Math.random()-.5)*90,vy:(Math.random()-.5)*90,life:.45,color:f.color});
@@ -531,6 +554,11 @@ $('skinsBtn').addEventListener('click',()=>{renderSkins();showPanel('skinsPanel'
 $('settingsBtn').addEventListener('click',()=>{updateMusicButton();showPanel('settingsPanel');});
 $('skinsBack').addEventListener('click',()=>showPanel('mainPanel'));
 $('settingsBack').addEventListener('click',()=>showPanel('mainPanel'));
+$('accountBtn').addEventListener('click',()=>{updateAccountUI();showPanel('accountPanel');});
+$('accountBack').addEventListener('click',()=>showPanel('mainPanel'));
+$('registerBtn').addEventListener('click',registerAccount);
+$('loginBtn').addEventListener('click',loginAccount);
+$('logoutBtn').addEventListener('click',logoutAccount);
 $('menuBtn').addEventListener('click',backToMenu);
 $('pauseBtn').addEventListener('click',togglePause);
 $('resumeBtn').addEventListener('click',togglePause);
@@ -591,6 +619,102 @@ function renderSkins(){
     row.append(sw,name,btn);list.append(row);
   });
 }
+function accountMessage(message){$('accountStatus').textContent=message;}
+function updateAccountUI(){
+  const signedIn=!!authUser;
+  $('accountNickname').style.display=signedIn?'none':'block';
+  $('accountEmail').style.display=signedIn?'none':'block';
+  $('accountPassword').style.display=signedIn?'none':'block';
+  $('registerBtn').style.display=signedIn?'none':'block';
+  $('loginBtn').style.display=signedIn?'none':'block';
+  $('logoutBtn').style.display=signedIn?'block':'none';
+  if(signedIn) accountMessage('Přihlášený účet: '+(authUser.email||'hráč')+'. Postup se ukládá online.');
+  else accountMessage('Přihlas se nebo si vytvoř účet. Postup se pak bude ukládat online.');
+}
+function readAccountFields(){
+  return {email:$('accountEmail').value.trim(),password:$('accountPassword').value,nickname:$('accountNickname').value.trim()};
+}
+async function registerAccount(){
+  if(!cloud){accountMessage('Připojení k účtům se nepodařilo načíst. Obnov stránku a zkus to znovu.');return;}
+  const v=readAccountFields();
+  if(!v.nickname||v.nickname.length<3||v.nickname.length>20){accountMessage('Přezdívka musí mít 3 až 20 znaků.');return;}
+  if(!v.email||v.password.length<6){accountMessage('Zadej platný e-mail a heslo dlouhé alespoň 6 znaků.');return;}
+  $('registerBtn').disabled=true;
+  const {data,error}=await cloud.auth.signUp({email:v.email,password:v.password,options:{data:{nickname:v.nickname},emailRedirectTo:location.origin+location.pathname}});
+  $('registerBtn').disabled=false;
+  if(error){accountMessage('Registrace se nepovedla: '+error.message);return;}
+  if(data.session){authUser=data.user;await loadCloudProgress();updateAccountUI();accountMessage('Účet vytvořen a přihlášen.');persist();}
+  else accountMessage('Účet je vytvořený. Zkontroluj e-mail a potvrď registraci, potom se přihlas.');
+}
+async function loginAccount(){
+  if(!cloud){accountMessage('Připojení k účtům se nepodařilo načíst.');return;}
+  const v=readAccountFields();
+  if(!v.email||!v.password){accountMessage('Vyplň e-mail a heslo.');return;}
+  $('loginBtn').disabled=true;
+  const {data,error}=await cloud.auth.signInWithPassword({email:v.email,password:v.password});
+  $('loginBtn').disabled=false;
+  if(error){accountMessage('Přihlášení se nepovedlo: '+error.message);return;}
+  authUser=data.user;await loadCloudProgress();updateAccountUI();accountMessage('Přihlášeno. Online postup je načtený.');
+}
+async function logoutAccount(){
+  if(!cloud)return;
+  await saveCloudProgress();
+  const {error}=await cloud.auth.signOut();
+  if(error){accountMessage('Odhlášení se nepovedlo: '+error.message);return;}
+  authUser=null;updateAccountUI();accountMessage('Byl jsi odhlášen.');
+}
+function currentProgress(){return {coins,selectedSkin,unlocked:[...unlocked],speedLevel,incomeLevel,agilityLevel,rangeLevel,musicOn,totalXp,bestLength};}
+function applyProgress(p){
+  if(!p||typeof p!=='object')return;
+  if(Number.isFinite(Number(p.coins)))coins=Math.max(0,Number(p.coins));
+  if(Number.isFinite(Number(p.selectedSkin)))selectedSkin=Math.max(0,Math.min(skins.length-1,Number(p.selectedSkin)));
+  if(Array.isArray(p.unlocked))unlocked=new Set(p.unlocked.filter(n=>Number.isInteger(n)&&n>=0&&n<skins.length));
+  unlocked.add(0);if(!unlocked.has(selectedSkin))selectedSkin=0;
+  speedLevel=Math.min(MAX_SPEED_LEVEL,Math.max(0,Number(p.speedLevel)||0));
+  incomeLevel=Math.min(MAX_UPGRADE_LEVEL,Math.max(0,Number(p.incomeLevel)||0));
+  agilityLevel=Math.min(MAX_UPGRADE_LEVEL,Math.max(0,Number(p.agilityLevel)||0));
+  rangeLevel=Math.min(MAX_RANGE_LEVEL,Math.max(0,Number(p.rangeLevel)||0));
+  if(typeof p.musicOn==='boolean')musicOn=p.musicOn;
+  totalXp=Math.max(0,Number(p.totalXp)||0);
+  bestLength=Math.max(START_SNAKE_LENGTH,Number(p.bestLength)||START_SNAKE_LENGTH);
+  persistLocalOnly();updateMoney();updateMusicButton();
+}
+function persistLocalOnly(){
+  save=currentProgress();
+  try{localStorage.setItem(STORE,JSON.stringify(save));}catch(e){}
+}
+async function loadCloudProgress(){
+  if(!cloud||!authUser)return;
+  cloudLoading=true;
+  const {data,error}=await cloud.from('game_profiles').select('progress,nickname').eq('user_id',authUser.id).maybeSingle();
+  cloudLoading=false;
+  if(error){accountMessage('Účet je přihlášený, ale načtení postupu selhalo: '+error.message);return;}
+  if(data?.progress&&Object.keys(data.progress).length){applyProgress(data.progress);}
+  else {await saveCloudProgress();}
+}
+async function saveCloudProgress(){
+  if(!cloud||!authUser||cloudLoading)return;
+  const {error}=await cloud.from('game_profiles').update({progress:currentProgress(),updated_at:new Date().toISOString()}).eq('user_id',authUser.id);
+  if(error)accountMessage('Online uložení se nepovedlo: '+error.message);
+}
+function queueCloudSave(){
+  if(!authUser||cloudLoading)return;
+  clearTimeout(cloudSaveTimer);
+  cloudSaveTimer=setTimeout(saveCloudProgress,900);
+}
+async function initAuth(){
+  if(!cloud){accountMessage('Nepodařilo se načíst přihlášení. Zkontroluj připojení k internetu.');return;}
+  const {data}=await cloud.auth.getSession();
+  authUser=data.session?.user||null;
+  cloud.auth.onAuthStateChange((_event,session)=>{
+    authUser=session?.user||null;
+    if(authUser) setTimeout(()=>loadCloudProgress(),0);
+    updateAccountUI();
+  });
+  if(authUser)await loadCloudProgress();
+  updateAccountUI();
+}
+window.addEventListener('beforeunload',()=>{if(authUser)saveCloudProgress();});
 function updateMusicButton(){$('musicBtn').textContent=musicOn?'♫ MUSIC: ON':'♫ MUSIC: OFF';}
 function startMusic(){
   if(!musicOn)return;
@@ -623,7 +747,7 @@ document.addEventListener('keydown',e=>{
   else if(!paused)openUpgrades();
 });
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&running&&!paused)togglePause();});
-updateMoney();updateMusicButton();showPanel('mainPanel');
+updateMoney();updateMusicButton();showPanel('mainPanel');initAuth();
 })();
 </script>
 </body>
