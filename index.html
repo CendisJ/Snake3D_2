@@ -53,6 +53,7 @@ h2{font-size:28px;margin:6px 0 18px;color:#c7ffd0}
 .swatch{width:34px;height:34px;border-radius:50%;border:3px solid #ffffff44;flex:none}
 .skinName{flex:1;font-weight:800}
 .skin button{padding:8px 12px;font-size:12px}
+#languageSelect{display:block;width:100%;margin:8px 0 16px;padding:12px;border-radius:12px;border:1px solid #47745b;background:#071b13;color:#f2fff7;font:inherit;font-weight:800}
 #toast{position:absolute;top:75px;left:50%;transform:translateX(-50%);background:#071b13ee;border:1px solid #7bb98b;border-radius:12px;padding:9px 14px;font-weight:800;display:none;pointer-events:none;white-space:nowrap}
 #minimap{position:absolute;right:14px;bottom:14px;width:154px;height:154px;border:2px solid #78b88a;border-radius:50%;background:#06130ddd;box-shadow:0 4px 18px #0009;pointer-events:none}
 #paused{position:absolute;inset:0;background:#06130dcc;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px}
@@ -134,7 +135,9 @@ h2{font-size:28px;margin:6px 0 18px;color:#c7ffd0}
     <h2>⚙ SETTINGS</h2>
     <p class="sub">Nastavení hry</p>
     <button id="musicBtn">♫ MUSIC: ON</button>
-    <p class="info">Hudba se spustí po zapnutí. Je vytvořená přímo pro tuto hru.</p>
+    <p class="info" id="musicInfo">Hudba se spustí po zapnutí. Je vytvořená přímo pro tuto hru.</p>
+    <label id="languageLabel" for="languageSelect" style="display:block;font-weight:800;margin:14px 0 4px">JAZYK / LANGUAGE</label>
+    <select id="languageSelect"><option value="cs">Čeština</option><option value="en">English</option></select>
     <button class="back" id="settingsBack">← ZPĚT</button>
   </div>
   <div class="panel" id="accountPanel" style="display:none">
@@ -225,15 +228,45 @@ function resize(){
   ctx.setTransform(dpr,0,0,dpr,0,0);
 }
 window.addEventListener('resize',resize);resize();
+let language = (()=>{try{return localStorage.getItem('snakeInfiniteLanguage')||'cs';}catch(e){return 'cs';}})();
+const translations={
+cs:{settings:'⚙ NASTAVENÍ',settingsSub:'Nastavení hry',musicOn:'♫ HUDBA: ZAPNUTA',musicOff:'♫ HUDBA: VYPNUTA',musicInfo:'Hudba se spustí po zapnutí. Je vytvořená přímo pro tuto hru.',language:'JAZYK',back:'← ZPĚT',play:'▶ HRÁT',account:'👤 ÚČET',skins:'🎨 SKINS',trails:'✨ TRAILS',menu:'MENU',upgrades:'⬆ VYLEPŠENÍ',upgradeTitle:'⬆ VYLEPŠENÍ',upgradeSub:'Vylepši svého hada za jablíčka.',close:'ZAVŘÍT',pause:'Pauza',resume:'POKRAČOVAT',mainMenu:'HLAVNÍ MENU',description:'Sbírej kuličky. Vylepšuj hada. Prozkoumávej nekonečný svět.',move:'Pohyb: táhni prstem nebo myší směrem, kterým chceš jet.',leaderboard:'🏆 ŽEBŘÍČEK',top100:'Nejlepších 100 hráčů',loading:'Načítání žebříčku…',skinsSub:'Vyber si vzhled svého hada.',trailsSub:'Kupuj a vybírej efekty, které zůstávají za tvým hadem.',accountTitle:'👤 HRÁČSKÝ ÚČET',accountSub:'Přihlas se nebo si vytvoř účet. Postup se pak bude ukládat online.',nickname:'Přezdívka (při registraci)',email:'E-mail',password:'Heslo',register:'VYTVOŘIT ÚČET',login:'PŘIHLÁSIT SE',logout:'ODHLÁSIT SE',gameOverSub:'Tvůj had narazil! Zkus to znovu.',playAgain:'▶ HRÁT ZNOVU',apples:'🍎 JABLÍČKA:',selected:'VYBRÁNO',use:'POUŽÍT',speedToast:'Rychlost vylepšena!',incomeToast:'Všechny kuličky dávají více jablíček!',agilityToast:'Obratnost vylepšena!',rangeToast:'Range zvýšen na {n} bloků!',leaderError:'Online žebříček se nepodařilo načíst.',leaderLogin:'Pro zobrazení žebříčku se nejdřív přihlas v části ÚČET.',leaderEmpty:'Zatím tu nejsou žádní hráči.',leaderXp:'Pořadí podle celoživotních XP',leaderApples:'Pořadí podle jablíček',you:'TY',none:'Žádný',fire:'Oheň',rainbow:'Duhový',stars:'Hvězdy'},
+en:{settings:'⚙ SETTINGS',settingsSub:'Game settings',musicOn:'♫ MUSIC: ON',musicOff:'♫ MUSIC: OFF',musicInfo:'Music starts when enabled. It was created for this game.',language:'LANGUAGE',back:'← BACK',play:'▶ PLAY',account:'👤 ACCOUNT',skins:'🎨 SKINS',trails:'✨ TRAILS',menu:'MENU',upgrades:'⬆ UPGRADES',upgradeTitle:'⬆ UPGRADES',upgradeSub:'Upgrade your snake with apples.',close:'CLOSE',pause:'Paused',resume:'RESUME',mainMenu:'MAIN MENU',description:'Collect orbs. Upgrade your snake. Explore an endless world.',move:'Move: drag your finger or mouse in the direction you want to go.',leaderboard:'🏆 LEADERBOARD',top100:'Top 100 players',loading:'Loading leaderboard…',skinsSub:'Choose your snake appearance.',trailsSub:'Buy and choose effects that follow your snake.',accountTitle:'👤 PLAYER ACCOUNT',accountSub:'Log in or create an account to save your progress online.',nickname:'Nickname (for registration)',email:'Email',password:'Password',register:'CREATE ACCOUNT',login:'LOG IN',logout:'LOG OUT',gameOverSub:'Your snake crashed! Try again.',playAgain:'▶ PLAY AGAIN',apples:'🍎 APPLES:',selected:'SELECTED',use:'EQUIP',speedToast:'Speed upgraded!',incomeToast:'All orbs now give more apples!',agilityToast:'Agility upgraded!',rangeToast:'Range increased to {n} blocks!',leaderError:'Could not load the online leaderboard.',leaderLogin:'Log in in the ACCOUNT section to view the leaderboard.',leaderEmpty:'No players yet.',leaderXp:'Ranked by lifetime XP',leaderApples:'Ranked by apples',you:'YOU',none:'None',fire:'Fire',rainbow:'Rainbow',stars:'Stars'}
+};
+function tr(key){return (translations[language]||translations.cs)[key]??translations.cs[key]??key;}
+function applyLanguage(){
+ const set=(id,key)=>{const el=$(id);if(el)el.textContent=tr(key);};
+ document.documentElement.lang=language;
+ set('settingsBtn','settings');set('settingsPanelTitle','settings');
+ $('settingsPanel').querySelector('h2').textContent=tr('settings');$('settingsPanel').querySelector('.sub').textContent=tr('settingsSub');
+ set('musicInfo','musicInfo');set('languageLabel','language');set('settingsBack','back');
+ set('playBtn','play');set('skinsBtn','skins');set('trailsBtn','trails');set('accountBtn','account');set('menuBtn','menu');set('upgradeOpenBtn','upgrades');
+ $('mainPanel').querySelector('.sub').textContent=tr('description');$('mainPanel').querySelector('.info').textContent=tr('move');
+ $('leaderboardPanel').querySelector('h2').textContent=tr('leaderboard');$('leaderboardPanel').querySelector('.sub').textContent=tr('top100');set('leaderboardBack','back');
+ $('skinsPanel').querySelector('.sub').textContent=tr('skinsSub');set('skinsBack','back');
+ $('trailsPanel').querySelector('.sub').textContent=tr('trailsSub');set('trailsBack','back');
+ $('accountPanel').querySelector('h2').textContent=tr('accountTitle');set('accountBack','back');
+ $('accountNickname').placeholder=tr('nickname');$('accountEmail').placeholder=tr('email');$('accountPassword').placeholder=tr('password');
+ set('registerBtn','register');set('loginBtn','login');set('logoutBtn','logout');
+ $('gameOverPanel').querySelector('.sub').textContent=tr('gameOverSub');set('playAgainBtn','playAgain');set('gameOverMenuBtn','mainMenu');
+ $('upgradeCard').querySelector('h2').textContent=tr('upgradeTitle');$('upgradeCard').querySelector('.sub').textContent=tr('upgradeSub');set('upgradeCloseBtn','close');
+ $('paused').querySelector('h2').textContent=tr('pause');set('resumeBtn','resume');set('pauseMenuBtn','mainMenu');
+ $('leaderboardStatus').textContent=tr('loading');
+ const hudPill=$('hud').querySelector('.pill');if(hudPill&&hudPill.firstChild)hudPill.firstChild.textContent=language==='en'?'🍎 APPLES: ':'🍎 JABLÍČKA: ';
+ const menuPill=$('mainPanel').querySelector('.smallrow .pill');if(menuPill&&menuPill.firstChild)menuPill.firstChild.textContent=language==='en'?'🍎 Apples: ':'🍎 Jablíčka: ';
+ $('leaderApplesBtn').textContent=language==='en'?'🍎 APPLES':'🍎 JABLÍČKA';
+ $('languageSelect').value=language;updateMusicButton();updateMoney();
+}
+$('languageSelect').addEventListener('change',()=>{language=$('languageSelect').value;try{localStorage.setItem('snakeInfiniteLanguage',language);}catch(e){}applyLanguage();renderSkins();renderTrails();if($('leaderboardPanel').style.display==='block')loadLeaderboard();updateAccountUI();});
 function updateMoney(){
   $('coins').textContent=coins;$('menuCoins').textContent=coins;$('skinCoins').textContent=coins;$('trailCoins').textContent=coins;
   $('xp').textContent=xp;
   const sc=25+speedLevel*30, ic=25+incomeLevel*30, ac=25+agilityLevel*30;
   const rc=1000*Math.pow(4,rangeLevel);
-  $('speedBtn').textContent=speedLevel>=MAX_SPEED_LEVEL?`⚡ Speed Lv.${speedLevel}/11 · MAX`:`⚡ Speed Lv.${speedLevel}/11 · 🍎${sc}`;
-  $('incomeBtn').textContent=incomeLevel>=MAX_UPGRADE_LEVEL?`💰 Income Lv.${incomeLevel}/10 · MAX`:`💰 Income Lv.${incomeLevel}/10 · 🍎${ic}`;
-  $('agilityBtn').textContent=agilityLevel>=MAX_UPGRADE_LEVEL?`🌀 Agility Lv.${agilityLevel}/10 · MAX`:`🌀 Agility Lv.${agilityLevel}/10 · 🍎${ac}`;
-  $('rangeBtn').textContent=rangeLevel>=MAX_RANGE_LEVEL?`🧲 Range Lv.${rangeLevel}/5 · MAX`:`🧲 Range Lv.${rangeLevel}/5 · 🍎${rc}`;
+  $('speedBtn').textContent=speedLevel>=MAX_SPEED_LEVEL?`⚡ ${language==='en'?'Speed':'Rychlost'} Lv.${speedLevel}/11 · ${language==='en'?'MAX':'MAX'}`:`⚡ ${language==='en'?'Speed':'Rychlost'} Lv.${speedLevel}/11 · 🍎${sc}`;
+  $('incomeBtn').textContent=incomeLevel>=MAX_UPGRADE_LEVEL?`💰 ${language==='en'?'Income':'Příjem'} Lv.${incomeLevel}/10 · MAX`:`💰 ${language==='en'?'Income':'Příjem'} Lv.${incomeLevel}/10 · 🍎${ic}`;
+  $('agilityBtn').textContent=agilityLevel>=MAX_UPGRADE_LEVEL?`🌀 ${language==='en'?'Agility':'Obratnost'} Lv.${agilityLevel}/10 · MAX`:`🌀 ${language==='en'?'Agility':'Obratnost'} Lv.${agilityLevel}/10 · 🍎${ac}`;
+  $('rangeBtn').textContent=rangeLevel>=MAX_RANGE_LEVEL?`🧲 ${language==='en'?'Range':'Dosah'} Lv.${rangeLevel}/5 · MAX`:`🧲 ${language==='en'?'Range':'Dosah'} Lv.${rangeLevel}/5 · 🍎${rc}`;
   $('speedBtn').disabled=speedLevel>=MAX_SPEED_LEVEL||coins<sc;$('incomeBtn').disabled=incomeLevel>=MAX_UPGRADE_LEVEL||coins<ic;$('agilityBtn').disabled=agilityLevel>=MAX_UPGRADE_LEVEL||coins<ac;$('rangeBtn').disabled=rangeLevel>=MAX_RANGE_LEVEL||coins<rc;
 }
 function randFood(){
@@ -745,21 +778,21 @@ function formatLeaderboardScore(value){
 async function loadLeaderboard(){
   const status=$('leaderboardStatus'), list=$('leaderboardList');
   list.replaceChildren();
-  if(!cloud){status.textContent='Online žebříček se nepodařilo načíst.';return;}
-  if(!authUser){status.textContent='Pro zobrazení žebříčku se nejdřív přihlas v části ÚČET.';return;}
-  status.textContent='Načítání žebříčku…';
+  if(!cloud){status.textContent=tr('leaderError');return;}
+  if(!authUser){status.textContent=tr('leaderLogin');return;}
+  status.textContent=tr('loading');
   try{
     if(cloudSaveTimer){clearTimeout(cloudSaveTimer);cloudSaveTimer=null;}
     await saveCloudProgress();
     const {data,error}=await cloud.rpc('get_game_leaderboard',{p_category:leaderboardCategory,p_limit:100});
     if(error)throw error;
-    if(!Array.isArray(data)||data.length===0){status.textContent='Zatím tu nejsou žádní hráči.';return;}
-    status.textContent=leaderboardCategory==='xp'?'Pořadí podle celoživotních XP':'Pořadí podle jablíček';
+    if(!Array.isArray(data)||data.length===0){status.textContent=tr('leaderEmpty');return;}
+    status.textContent=leaderboardCategory==='xp'?tr('leaderXp'):tr('leaderApples');
     for(const entry of data){
       const row=document.createElement('div');
       row.className='leaderRow'+(entry.is_me?' me':'');
       const rank=document.createElement('div');rank.className='leaderRank';rank.textContent='#'+entry.rank_number;
-      const name=document.createElement('div');name.className='leaderName';name.textContent=(entry.nickname||'Hráč')+(entry.is_me?'  (TY)':'');
+      const name=document.createElement('div');name.className='leaderName';name.textContent=(entry.nickname||'Hráč')+(entry.is_me?'  ('+tr('you')+')':'');
       const score=document.createElement('div');score.className='leaderScore';score.textContent=formatLeaderboardScore(entry.score)+(leaderboardCategory==='xp'?' XP':' 🍎');
       row.append(rank,name,score);list.append(row);
     }
@@ -798,23 +831,23 @@ $('upgradeCloseBtn').addEventListener('click',closeUpgrades);
 $('speedBtn').addEventListener('click',()=>{
   if(speedLevel>=MAX_SPEED_LEVEL)return;
   const cost=25+speedLevel*30;if(coins<cost)return;
-  coins-=cost;speedLevel++;updateMoney();persist();toast('Rychlost vylepšena!');
+  coins-=cost;speedLevel++;updateMoney();persist();toast(tr('speedToast'));
 });
 $('incomeBtn').addEventListener('click',()=>{
   if(incomeLevel>=MAX_UPGRADE_LEVEL)return;
   const cost=25+incomeLevel*30;if(coins<cost)return;
-  coins-=cost;incomeLevel++;updateMoney();persist();toast('Všechny kuličky dávají více jablíček!');
+  coins-=cost;incomeLevel++;updateMoney();persist();toast(tr('incomeToast'));
 });
 $('agilityBtn').addEventListener('click',()=>{
   if(agilityLevel>=MAX_UPGRADE_LEVEL)return;
   const cost=25+agilityLevel*30;if(coins<cost)return;
-  coins-=cost;agilityLevel++;updateMoney();persist();toast('Obratnost vylepšena!');
+  coins-=cost;agilityLevel++;updateMoney();persist();toast(tr('agilityToast'));
 });
 $('rangeBtn').addEventListener('click',()=>{
   if(rangeLevel>=MAX_RANGE_LEVEL)return;
   const cost=1000*Math.pow(4,rangeLevel);if(coins<cost)return;
   coins-=cost;rangeLevel++;updateMoney();persist();
-  toast(`Range zvýšen na ${rangeLevel} bloků!`);
+  toast(tr('rangeToast').replace('{n}',rangeLevel));
 });
 function renderSkins(){
   $('skinCoins').textContent=coins;
@@ -824,7 +857,7 @@ function renderSkins(){
     const sw=document.createElement('div');sw.className='swatch';sw.style.background=s.color;
     const name=document.createElement('div');name.className='skinName';name.textContent=s.name;
     const btn=document.createElement('button');
-    if(unlocked.has(i)){btn.textContent=selectedSkin===i?'VYBRÁNO':'POUŽÍT';}
+    if(unlocked.has(i)){btn.textContent=selectedSkin===i?tr('selected'):tr('use');}
     else btn.textContent=`🍎 ${s.price}`;
     btn.disabled=(!unlocked.has(i)&&coins<s.price)||(unlocked.has(i)&&selectedSkin===i);
     btn.addEventListener('click',()=>{
@@ -841,9 +874,9 @@ function renderTrails(){
   trails.forEach((t,i)=>{
     const row=document.createElement('div');row.className='skin';
     const sw=document.createElement('div');sw.className='swatch';sw.style.background=t.color;
-    const name=document.createElement('div');name.className='skinName';name.textContent=t.name;
+    const name=document.createElement('div');name.className='skinName';name.textContent=language==='en'?({ 'Žádný':'None','Oheň':'Fire','Duhový':'Rainbow','Hvězdy':'Stars' }[t.name]||t.name):t.name;
     const btn=document.createElement('button');
-    if(trailUnlocked.has(i))btn.textContent=selectedTrail===i?'VYBRÁNO':'POUŽÍT';
+    if(trailUnlocked.has(i))btn.textContent=selectedTrail===i?tr('selected'):tr('use');
     else btn.textContent=`🍎 ${t.price}`;
     btn.disabled=(!trailUnlocked.has(i)&&coins<t.price)||(trailUnlocked.has(i)&&selectedTrail===i);
     btn.addEventListener('click',()=>{
@@ -863,8 +896,8 @@ function updateAccountUI(){
   $('registerBtn').style.display=signedIn?'none':'block';
   $('loginBtn').style.display=signedIn?'none':'block';
   $('logoutBtn').style.display=signedIn?'block':'none';
-  if(signedIn) accountMessage('Přihlášený účet: '+(authUser.email||'hráč')+'. Postup se ukládá online.');
-  else accountMessage('Přihlas se nebo si vytvoř účet. Postup se pak bude ukládat online.');
+  if(signedIn) accountMessage(language==='en'?'Signed in as: '+(authUser.email||'player')+'. Progress is saved online.':'Přihlášený účet: '+(authUser.email||'hráč')+'. Postup se ukládá online.');
+  else accountMessage(tr('accountSub'));
 }
 function readAccountFields(){
   return {email:$('accountEmail').value.trim(),password:$('accountPassword').value,nickname:$('accountNickname').value.trim()};
@@ -954,7 +987,7 @@ async function initAuth(){
   updateAccountUI();
 }
 window.addEventListener('beforeunload',()=>{if(authUser)saveCloudProgress();});
-function updateMusicButton(){$('musicBtn').textContent=musicOn?'♫ MUSIC: ON':'♫ MUSIC: OFF';}
+function updateMusicButton(){$('musicBtn').textContent=musicOn?tr('musicOn'):tr('musicOff');}
 function startMusic(){
   if(!musicOn)return;
   try{
@@ -986,7 +1019,7 @@ document.addEventListener('keydown',e=>{
   else if(!paused)openUpgrades();
 });
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&running&&!paused)togglePause();});
-updateMoney();updateMusicButton();showPanel('mainPanel');initAuth();
+applyLanguage();updateMoney();updateMusicButton();showPanel('mainPanel');initAuth();
 })();
 </script>
 </body>
