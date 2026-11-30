@@ -30,10 +30,12 @@ h2{font-size:28px;margin:6px 0 18px;color:#c7ffd0}
 .sub{color:#b4d2bc;margin:0 0 22px;font-size:14px}
 .menuButtons{display:grid;gap:12px;margin:18px auto;max-width:290px}
 .menuButtons button{font-size:18px;padding:15px}
+.menuPair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.menuPair button{min-width:0;padding:13px 6px;font-size:15px}
 .smallrow{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:12px 0}
 .info{font-size:13px;color:#a8c9b2;line-height:1.5;margin-top:16px}
 .back{margin-top:18px;background:#24372c}
-#skinList{display:grid;gap:9px;margin:14px 0;text-align:left}
+#skinList,#trailList{display:grid;gap:9px;margin:14px 0;text-align:left}
 #leaderboardBtn{position:absolute;top:15px;right:15px;width:48px;height:48px;padding:0;border-radius:14px;font-size:25px;display:grid;place-items:center;z-index:2}
 #leaderboardPanel{display:none}
 #leaderboardTabs{display:flex;gap:8px;margin:12px 0}
@@ -96,7 +98,7 @@ h2{font-size:28px;margin:6px 0 18px;color:#c7ffd0}
     <p class="sub">Sbírej kuličky. Vylepšuj hada. Prozkoumávej nekonečný svět.</p>
     <div class="menuButtons">
       <button id="playBtn">▶ PLAY</button>
-      <button id="skinsBtn">🎨 SKINS</button>
+      <div class="menuPair"><button id="skinsBtn">🎨 SKINS</button><button id="trailsBtn">✨ TRAILS</button></div>
       <button id="settingsBtn">⚙ SETTINGS</button>
       <button id="accountBtn">👤 ÚČET</button>
     </div>
@@ -120,6 +122,13 @@ h2{font-size:28px;margin:6px 0 18px;color:#c7ffd0}
     <div class="smallrow"><span class="pill">🍎 Jablíčka: <b id="skinCoins">0</b></span></div>
     <div id="skinList"></div>
     <button class="back" id="skinsBack">← ZPĚT</button>
+  </div>
+  <div class="panel" id="trailsPanel" style="display:none">
+    <h2>✨ TRAILS</h2>
+    <p class="sub">Kupuj a vybírej efekty, které zůstávají za tvým hadem.</p>
+    <div class="smallrow"><span class="pill">🍎 Jablíčka: <b id="trailCoins">0</b></span></div>
+    <div id="trailList"></div>
+    <button class="back" id="trailsBack">← ZPĚT</button>
   </div>
   <div class="panel" id="settingsPanel" style="display:none">
     <h2>⚙ SETTINGS</h2>
@@ -171,6 +180,17 @@ const skins = [
 let save = loadSave();
 let coins = Number.isFinite(Number(save.coins)) ? Number(save.coins) : 0, selectedSkin = save.selectedSkin || 0;
 let unlocked = new Set(save.unlocked || [0]);
+const trails = [
+  {name:'Žádný',price:0,type:'none',color:'#ffffff'},
+  {name:'Aqua',price:35,type:'dots',color:'#42dce5'},
+  {name:'Oheň',price:65,type:'fire',color:'#ff8a32'},
+  {name:'Duhový',price:100,type:'rainbow',color:'#c58bff'},
+  {name:'Hvězdy',price:140,type:'stars',color:'#ffe36e'}
+];
+let trailUnlocked = new Set(Array.isArray(save.trailUnlocked) ? save.trailUnlocked : [0]);
+trailUnlocked.add(0);
+let selectedTrail = Number.isInteger(save.selectedTrail) ? save.selectedTrail : 0;
+if(!trailUnlocked.has(selectedTrail))selectedTrail=0;
 const MAX_UPGRADE_LEVEL = 10;
 const MAX_SPEED_LEVEL = 11;
 const MAX_RANGE_LEVEL = 5;
@@ -180,6 +200,8 @@ let xp = 0, running = false, paused = false, lastTime = 0, elapsed = 0;
 let worldX = 0, worldY = 0, angle = 0, targetAngle = 0;
 let foods = [], particles = [], audioCtx = null, musicOn = save.musicOn !== false, musicTimer = null;
 let bots = [];
+// Historie částic TRAIL: každá stopa zůstane ve světě přesně 1 sekundu.
+let trailParticleHistory = [];
 totalXp = Math.max(0, Number(save.totalXp)||0);
 bestLength = Math.max(260, Number(save.bestLength)||260);
 const BOT_COLORS = ['#ff9b48','#42c9ff','#bb83ff','#ff5573','#e6ed50','#5ce0c0'];
@@ -192,7 +214,7 @@ const snake = {length:START_SNAKE_LENGTH, points:[]};
 let width=0,height=0,dpr=1, pointerX=0,pointerY=0;
 function loadSave(){try{return JSON.parse(localStorage.getItem(STORE))||{};}catch(e){return {};}}
 function persist(){
-  save={coins,selectedSkin,unlocked:[...unlocked],speedLevel,incomeLevel,agilityLevel,rangeLevel,musicOn,totalXp,bestLength};
+  save={coins,selectedSkin,unlocked:[...unlocked],trailUnlocked:[...trailUnlocked],selectedTrail,speedLevel,incomeLevel,agilityLevel,rangeLevel,musicOn,totalXp,bestLength};
   try{localStorage.setItem(STORE,JSON.stringify(save));}catch(e){}
   queueCloudSave();
 }
@@ -204,7 +226,7 @@ function resize(){
 }
 window.addEventListener('resize',resize);resize();
 function updateMoney(){
-  $('coins').textContent=coins;$('menuCoins').textContent=coins;$('skinCoins').textContent=coins;
+  $('coins').textContent=coins;$('menuCoins').textContent=coins;$('skinCoins').textContent=coins;$('trailCoins').textContent=coins;
   $('xp').textContent=xp;
   const sc=25+speedLevel*30, ic=25+incomeLevel*30, ac=25+agilityLevel*30;
   const rc=1000*Math.pow(4,rangeLevel);
@@ -222,6 +244,7 @@ function randFood(){
 }
 function fillFoods(){while(foods.length<100)foods.push(randFood());}
 function resetGame(){
+  trailParticleHistory.length=0;
   xp=0;worldX=0;worldY=0;angle=0;targetAngle=0;elapsed=0;snake.length=START_SNAKE_LENGTH;bots=[];
   snake.points=[];for(let i=0;i<60;i++)snake.points.push({x:0,y:i*4.2});
   foods=[];particles=[];fillFoods();spawnBots();updateMoney();
@@ -386,7 +409,7 @@ function updateBots(dt){
 }
 function showPanel(name){
   overlay.style.display='flex';
-  ['mainPanel','skinsPanel','settingsPanel','accountPanel','gameOverPanel','leaderboardPanel'].forEach(id=>$(id).style.display='none');
+  ['mainPanel','skinsPanel','trailsPanel','settingsPanel','accountPanel','gameOverPanel','leaderboardPanel'].forEach(id=>$(id).style.display='none');
   $(name).style.display='block';
 }
 function startGame(){
@@ -396,7 +419,7 @@ function startGame(){
   if(musicOn)startMusic();
 }
 function backToMenu(){
-  running=false;paused=false;gameEl.style.display='none';overlay.style.display='flex';
+  running=false;paused=false;trailParticleHistory.length=0;gameEl.style.display='none';overlay.style.display='flex';
   showPanel('mainPanel');stopMusic();updateMoney();persist();
 }
 function togglePause(){
@@ -450,6 +473,13 @@ function toast(message){
   const el=$('toast');el.textContent=message;el.style.display='block';
   clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.style.display='none',850);
 }
+function shadeHex(hex,factor=0.16){
+  const value=hex.replace('#','');
+  const r=Math.round(parseInt(value.slice(0,2),16)*factor);
+  const g=Math.round(parseInt(value.slice(2,4),16)*factor);
+  const b=Math.round(parseInt(value.slice(4,6),16)*factor);
+  return '#'+[r,g,b].map(v=>v.toString(16).padStart(2,'0')).join('');
+}
 function draw(){
   ctx.clearRect(0,0,width,height);
   const bg=ctx.createRadialGradient(width/2,height/2,20,width/2,height/2,Math.max(width,height)*.8);
@@ -494,27 +524,145 @@ function draw(){
     ctx.fillStyle='#102016';ctx.beginPath();ctx.arc(bx+4,by-4,2,0,TAU);ctx.arc(bx+4,by+4,2,0,TAU);ctx.fill();
   }
   const skin=skins[selectedSkin]||skins[0];
+  const trail=trails[selectedTrail]||trails[0];
   const growthScale=Math.min(1.65,1+(snake.length-START_SNAKE_LENGTH)/1500);
-  // Tělo je vykreslené jako hladká křivka, hlava zůstává uprostřed obrazovky.
+  // Gulper.io vzhled: tmavé tělo, tyrkysový obrys a pravidelné světlé články.
   if(snake.points.length>1){
     ctx.lineCap='round';ctx.lineJoin='round';
-    ctx.strokeStyle='#00000055';ctx.lineWidth=22*growthScale;ctx.beginPath();
-    snake.points.forEach((p,i)=>{const x=cx+p.x-worldX,y=cy+p.y-worldY;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});ctx.stroke();
-    ctx.strokeStyle=skin.color;ctx.lineWidth=17*growthScale;ctx.beginPath();
-    snake.points.forEach((p,i)=>{const x=cx+p.x-worldX,y=cy+p.y-worldY;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});ctx.stroke();
-    // jemné segmentové odlesky
-    ctx.strokeStyle='#ffffff35';ctx.lineWidth=3*growthScale;ctx.beginPath();
-    snake.points.forEach((p,i)=>{if(i%3)return;const x=cx+p.x-worldX,y=cy+p.y-worldY;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});ctx.stroke();
+    const gulperOutline=skin.color;
+    const gulperBody=shadeHex(skin.color,0.16);
+    const gulperDots=skin.head;
+
+    // Tenký tyrkysový obrys tvoří souvislou trubici.
+    ctx.strokeStyle=gulperOutline;
+    ctx.lineWidth=20*growthScale;
+    ctx.beginPath();
+    snake.points.forEach((p,i)=>{
+      const x=cx+p.x-worldX,y=cy+p.y-worldY;
+      if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+    });
+    ctx.stroke();
+
+    // Tmavý vnitřek ponechá kolem sebe rovnoměrný barevný okraj.
+    ctx.strokeStyle=gulperBody;
+    ctx.lineWidth=14*growthScale;
+    ctx.beginPath();
+    snake.points.forEach((p,i)=>{
+      const x=cx+p.x-worldX,y=cy+p.y-worldY;
+      if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+    });
+    ctx.stroke();
+
+    // Pravidelné tyrkysové kroužky/tečky uvnitř těla.
+    for(let i=3;i<snake.points.length-2;i+=5){
+      const p=snake.points[i];
+      const x=cx+p.x-worldX,y=cy+p.y-worldY;
+      ctx.fillStyle=gulperDots;
+      ctx.beginPath();
+      ctx.arc(x,y,3.35*growthScale,0,TAU);
+      ctx.fill();
+    }
   }
+
+  // Trail kreslíme až nad tělem, jinak by ho neprůhledné tělo hada zakrylo.
+  if(trail.type!=='none' && snake.points.length>4){
+    ctx.save();
+    for(let i=5;i<snake.points.length-2;i+=4){
+      const p=snake.points[i];
+      const tx=cx+p.x-worldX, ty=cy+p.y-worldY;
+      const pulse=1+Math.sin(elapsed*6+i*.45)*.22;
+      if(trail.type==='rainbow'){
+        ctx.fillStyle=`hsl(${(elapsed*130+i*11)%360},100%,65%)`;
+      }else if(trail.type==='fire'){
+        ctx.fillStyle=`hsl(${20+Math.sin(elapsed*8+i)*12},100%,${55+Math.sin(elapsed*10+i)*12}%)`;
+      }else if(trail.type==='stars'){
+        ctx.fillStyle='#ffe36e';
+      }else{
+        ctx.fillStyle=trail.color;
+      }
+      ctx.globalAlpha=Math.max(.35,1-i/snake.points.length*.55);
+      ctx.shadowColor=ctx.fillStyle;
+      ctx.shadowBlur=trail.type==='fire'?13:9;
+      const r=(trail.type==='fire'?5.2:trail.type==='stars'?4.5:4.2)*pulse;
+      ctx.beginPath();ctx.arc(tx,ty,r,0,TAU);ctx.fill();
+      if(trail.type==='stars'){
+        ctx.fillRect(tx-r*1.7,ty-1, r*3.4,2);
+        ctx.fillRect(tx-1,ty-r*1.7,2,r*3.4);
+      }
+    }
+    ctx.restore();
+
+    // Drobné částice kolem celého těla hada, nejen za ním.
+    // Jejich poloha se jemně mění, takže působí jako živá aura.
+    ctx.save();
+    const particleColor = trail.type==='rainbow'
+      ? null
+      : trail.type==='fire' ? '#ff9b38'
+      : trail.type==='stars' ? '#ffe36e'
+      : trail.color;
+    for(let i=4;i<snake.points.length-1;i+=7){
+      const p=snake.points[i];
+      const px=cx+p.x-worldX, py=cy+p.y-worldY;
+      const prev=snake.points[Math.max(0,i-1)], next=snake.points[Math.min(snake.points.length-1,i+1)];
+      const dx=next.x-prev.x, dy=next.y-prev.y;
+      const len=Math.hypot(dx,dy)||1;
+      const nx=-dy/len, ny=dx/len;
+      for(let side of [-1,1]){
+        const phase=elapsed*2.7+i*.83+(side===1?Math.PI:0);
+        const drift=Math.sin(phase)*3;
+        const spread=15+Math.sin(phase*.7)*3;
+        const ax=px+nx*side*(spread+drift)+Math.cos(phase)*2;
+        const ay=py+ny*side*(spread+drift)+Math.sin(phase)*2;
+        const size=1.8+(Math.sin(phase*1.6)+1)*.8;
+        ctx.globalAlpha=.48+.32*(Math.sin(phase)+1)/2;
+        ctx.fillStyle=trail.type==='rainbow'
+          ? `hsl(${(elapsed*150+i*17+side*35)%360},100%,68%)`
+          : particleColor;
+        ctx.shadowColor=ctx.fillStyle;
+        ctx.shadowBlur=trail.type==='fire'?11:8;
+        ctx.beginPath();ctx.arc(ax,ay,size,0,TAU);ctx.fill();
+        // Uložíme pozici částice ve světových souřadnicích, aby stopa
+        // zůstala na místě i při pohybu kamery a postupně zmizela za 1 s.
+        trailParticleHistory.push({x:p.x+nx*side*(spread+drift)+Math.cos(phase)*2,
+          y:p.y+ny*side*(spread+drift)+Math.sin(phase)*2,t:elapsed,
+          color:trail.type==='rainbow'?`hsl(${(elapsed*150+i*17+side*35)%360},100%,68%)`:particleColor});
+      }
+    }
+    // Odstraníme starší body a vykreslíme doznívající stopu.
+    trailParticleHistory=trailParticleHistory.filter(q=>elapsed-q.t<1);
+    for(const q of trailParticleHistory){
+      const age=Math.max(0,elapsed-q.t);
+      ctx.globalAlpha=(1-age)*.48;
+      ctx.fillStyle=q.color;ctx.shadowColor=q.color;ctx.shadowBlur=6*(1-age);
+      ctx.beginPath();ctx.arc(cx+q.x-worldX,cy+q.y-worldY,1.5+1.2*(1-age),0,TAU);ctx.fill();
+    }
+    ctx.restore();
+  }else if(trail.type==='none'){
+    trailParticleHistory.length=0;
+  }
+
   if(rangeLevel>0){
     const magnetRadius=rangeLevel*GRID_SIZE;
     ctx.save();ctx.strokeStyle='#8de8ff88';ctx.fillStyle='#63cfff12';ctx.lineWidth=2;ctx.setLineDash([8,7]);
     ctx.beginPath();ctx.arc(cx,cy,magnetRadius,0,TAU);ctx.fill();ctx.stroke();ctx.restore();
   }
   ctx.save();ctx.translate(cx,cy);ctx.rotate(angle);
-  ctx.fillStyle=skin.head;ctx.shadowColor=skin.color;ctx.shadowBlur=18;
-  ctx.beginPath();ctx.ellipse(0,0,14*growthScale,12*growthScale,0,0,TAU);ctx.fill();ctx.shadowBlur=0;
-  ctx.fillStyle='#102016';ctx.beginPath();ctx.arc(5*growthScale,-5*growthScale,2.4*growthScale,0,TAU);ctx.arc(5*growthScale,5*growthScale,2.4*growthScale,0,TAU);ctx.fill();
+  // Mírně větší hlava s dvěma malými světlými očima.
+  ctx.fillStyle=skin.color;
+  ctx.beginPath();
+  ctx.arc(0,0,12*growthScale,0,TAU);
+  ctx.fill();
+  ctx.fillStyle=shadeHex(skin.color,0.16);
+  ctx.beginPath();
+  ctx.arc(0,0,9*growthScale,0,TAU);
+  ctx.fill();
+
+  // Oči jsou umístěné symetricky po stranách směru pohybu.
+  ctx.fillStyle=skin.head;
+  ctx.beginPath();
+  ctx.arc(4.2*growthScale,-3.8*growthScale,1.8*growthScale,0,TAU);
+  ctx.arc(4.2*growthScale, 3.8*growthScale,1.8*growthScale,0,TAU);
+  ctx.fill();
   ctx.restore();
   drawMinimap();
 }
@@ -576,8 +724,10 @@ $('playBtn').addEventListener('click',startGame);
 $('playAgainBtn').addEventListener('click',startGame);
 $('gameOverMenuBtn').addEventListener('click',backToMenu);
 $('skinsBtn').addEventListener('click',()=>{renderSkins();showPanel('skinsPanel');});
+$('trailsBtn').addEventListener('click',()=>{renderTrails();showPanel('trailsPanel');});
 $('settingsBtn').addEventListener('click',()=>{updateMusicButton();showPanel('settingsPanel');});
 $('skinsBack').addEventListener('click',()=>showPanel('mainPanel'));
+$('trailsBack').addEventListener('click',()=>showPanel('mainPanel'));
 $('settingsBack').addEventListener('click',()=>showPanel('mainPanel'));
 $('accountBtn').addEventListener('click',()=>{updateAccountUI();showPanel('accountPanel');});
 $('accountBack').addEventListener('click',()=>showPanel('mainPanel'));
@@ -685,6 +835,25 @@ function renderSkins(){
     row.append(sw,name,btn);list.append(row);
   });
 }
+function renderTrails(){
+  $('trailCoins').textContent=coins;
+  const list=$('trailList');list.innerHTML='';
+  trails.forEach((t,i)=>{
+    const row=document.createElement('div');row.className='skin';
+    const sw=document.createElement('div');sw.className='swatch';sw.style.background=t.color;
+    const name=document.createElement('div');name.className='skinName';name.textContent=t.name;
+    const btn=document.createElement('button');
+    if(trailUnlocked.has(i))btn.textContent=selectedTrail===i?'VYBRÁNO':'POUŽÍT';
+    else btn.textContent=`🍎 ${t.price}`;
+    btn.disabled=(!trailUnlocked.has(i)&&coins<t.price)||(trailUnlocked.has(i)&&selectedTrail===i);
+    btn.addEventListener('click',()=>{
+      if(trailUnlocked.has(i))selectedTrail=i;
+      else if(coins>=t.price){coins-=t.price;trailUnlocked.add(i);selectedTrail=i;}
+      persist();updateMoney();renderTrails();
+    });
+    row.append(sw,name,btn);list.append(row);
+  });
+}
 function accountMessage(message){$('accountStatus').textContent=message;}
 function updateAccountUI(){
   const signedIn=!!authUser;
@@ -729,13 +898,17 @@ async function logoutAccount(){
   if(error){accountMessage('Odhlášení se nepovedlo: '+error.message);return;}
   authUser=null;updateAccountUI();accountMessage('Byl jsi odhlášen.');
 }
-function currentProgress(){return {coins,selectedSkin,unlocked:[...unlocked],speedLevel,incomeLevel,agilityLevel,rangeLevel,musicOn,totalXp,bestLength};}
+function currentProgress(){return {coins,selectedSkin,unlocked:[...unlocked],trailUnlocked:[...trailUnlocked],selectedTrail,speedLevel,incomeLevel,agilityLevel,rangeLevel,musicOn,totalXp,bestLength};}
 function applyProgress(p){
   if(!p||typeof p!=='object')return;
   if(Number.isFinite(Number(p.coins)))coins=Math.max(0,Number(p.coins));
   if(Number.isFinite(Number(p.selectedSkin)))selectedSkin=Math.max(0,Math.min(skins.length-1,Number(p.selectedSkin)));
   if(Array.isArray(p.unlocked))unlocked=new Set(p.unlocked.filter(n=>Number.isInteger(n)&&n>=0&&n<skins.length));
   unlocked.add(0);if(!unlocked.has(selectedSkin))selectedSkin=0;
+  if(Array.isArray(p.trailUnlocked))trailUnlocked=new Set(p.trailUnlocked.filter(n=>Number.isInteger(n)&&n>=0&&n<trails.length));
+  trailUnlocked.add(0);
+  selectedTrail=Number.isInteger(p.selectedTrail)?Math.max(0,Math.min(trails.length-1,p.selectedTrail)):0;
+  if(!trailUnlocked.has(selectedTrail))selectedTrail=0;
   speedLevel=Math.min(MAX_SPEED_LEVEL,Math.max(0,Number(p.speedLevel)||0));
   incomeLevel=Math.min(MAX_UPGRADE_LEVEL,Math.max(0,Number(p.incomeLevel)||0));
   agilityLevel=Math.min(MAX_UPGRADE_LEVEL,Math.max(0,Number(p.agilityLevel)||0));
