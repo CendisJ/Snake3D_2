@@ -23,7 +23,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #upgradeCard{width:min(360px,100%);padding:22px;border:1px solid #4b805e;border-radius:22px;background:linear-gradient(160deg,#102c1e,#07150f);box-shadow:0 20px 70px #0009;text-align:center}
 #upgradeCard button{width:100%;margin:6px 0;padding:12px}
 #overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:18px;background:radial-gradient(ellipse at 50% 30%,#174b30 0%,#0a2117 50%,#050e0a 100%);overflow:auto}
-.panel{width:min(440px,100%);max-height:92vh;overflow:auto;text-align:center;padding:26px 22px 24px;border:1px solid #4b805e;border-radius:26px;background:linear-gradient(160deg,#102c1eeb,#07150ff5);box-shadow:0 20px 70px #0009}
+.panel{position:relative;width:min(440px,100%);max-height:92vh;overflow:auto;text-align:center;padding:26px 22px 24px;border:1px solid #4b805e;border-radius:26px;background:linear-gradient(160deg,#102c1eeb,#07150ff5);box-shadow:0 20px 70px #0009}
 h1{font-size:clamp(38px,11vw,62px);line-height:1;margin:8px 0 10px;color:#b8ffbd;text-shadow:0 4px 0 #1a6236,0 0 22px #55dd7a55}
 .gameTitle{line-height:.88;letter-spacing:2px;margin:10px 0 18px}
 h2{font-size:28px;margin:6px 0 18px;color:#c7ffd0}
@@ -34,6 +34,19 @@ h2{font-size:28px;margin:6px 0 18px;color:#c7ffd0}
 .info{font-size:13px;color:#a8c9b2;line-height:1.5;margin-top:16px}
 .back{margin-top:18px;background:#24372c}
 #skinList{display:grid;gap:9px;margin:14px 0;text-align:left}
+#leaderboardBtn{position:absolute;top:15px;right:15px;width:48px;height:48px;padding:0;border-radius:14px;font-size:25px;display:grid;place-items:center;z-index:2}
+#leaderboardPanel{display:none}
+#leaderboardTabs{display:flex;gap:8px;margin:12px 0}
+#leaderboardTabs button{flex:1;padding:10px 7px;font-size:13px}
+#leaderboardTabs button.active{border-color:#b8ffbd;background:linear-gradient(180deg,#326b45,#1b472c)}
+#leaderboardStatus{min-height:22px;color:#b4d2bc;font-size:13px;margin:8px 0}
+#leaderboardList{display:grid;gap:6px;max-height:48vh;overflow:auto;text-align:left;padding-right:3px}
+.leaderRow{display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:8px;padding:9px 10px;border:1px solid #315b40;border-radius:11px;background:#10291d;font-size:13px}
+.leaderRow.me{border-color:#b8ffbd;background:#1d4930;box-shadow:0 0 0 1px #b8ffbd44}
+.leaderRank{color:#b4d2bc;font-weight:900;text-align:center}
+.leaderName{font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.leaderScore{font-weight:900;color:#c7ffd0;white-space:nowrap}
+
 .skin{display:flex;align-items:center;gap:12px;background:#10291d;border:1px solid #315b40;border-radius:13px;padding:10px}
 .swatch{width:34px;height:34px;border-radius:50%;border:3px solid #ffffff44;flex:none}
 .skinName{flex:1;font-weight:800}
@@ -78,6 +91,7 @@ h2{font-size:28px;margin:6px 0 18px;color:#c7ffd0}
 </div>
 <div id="overlay">
   <div class="panel" id="mainPanel">
+    <button id="leaderboardBtn" aria-label="Žebříček" title="Žebříček">🏆</button>
     <h1 class="gameTitle">SNAKE<br>INFINITE</h1>
     <p class="sub">Sbírej kuličky. Vylepšuj hada. Prozkoumávej nekonečný svět.</p>
     <div class="menuButtons">
@@ -88,6 +102,17 @@ h2{font-size:28px;margin:6px 0 18px;color:#c7ffd0}
     </div>
     <div class="smallrow"><span class="pill">🍎 Jablíčka: <b id="menuCoins">0</b></span></div>
     <p class="info">Pohyb: táhni prstem nebo myší směrem, kterým chceš jet.</p>
+  </div>
+  <div class="panel" id="leaderboardPanel" style="display:none">
+    <h2>🏆 ŽEBŘÍČEK</h2>
+    <p class="sub">Nejlepších 100 hráčů</p>
+    <div id="leaderboardTabs">
+      <button id="leaderXpBtn" class="active">✨ TOTAL XP</button>
+      <button id="leaderApplesBtn">🍎 APPLES</button>
+    </div>
+    <div id="leaderboardStatus">Načítání žebříčku…</div>
+    <div id="leaderboardList"></div>
+    <button class="back" id="leaderboardBack">← ZPĚT</button>
   </div>
   <div class="panel" id="skinsPanel" style="display:none">
     <h2>🎨 SKINS</h2>
@@ -361,7 +386,7 @@ function updateBots(dt){
 }
 function showPanel(name){
   overlay.style.display='flex';
-  ['mainPanel','skinsPanel','settingsPanel','accountPanel','gameOverPanel'].forEach(id=>$(id).style.display='none');
+  ['mainPanel','skinsPanel','settingsPanel','accountPanel','gameOverPanel','leaderboardPanel'].forEach(id=>$(id).style.display='none');
   $(name).style.display='block';
 }
 function startGame(){
@@ -556,6 +581,47 @@ $('skinsBack').addEventListener('click',()=>showPanel('mainPanel'));
 $('settingsBack').addEventListener('click',()=>showPanel('mainPanel'));
 $('accountBtn').addEventListener('click',()=>{updateAccountUI();showPanel('accountPanel');});
 $('accountBack').addEventListener('click',()=>showPanel('mainPanel'));
+let leaderboardCategory='xp';
+function setLeaderboardTab(category){
+  leaderboardCategory=category;
+  $('leaderXpBtn').classList.toggle('active',category==='xp');
+  $('leaderApplesBtn').classList.toggle('active',category==='apples');
+  loadLeaderboard();
+}
+function formatLeaderboardScore(value){
+  const n=Number(value)||0;
+  return Math.floor(n).toLocaleString('cs-CZ');
+}
+async function loadLeaderboard(){
+  const status=$('leaderboardStatus'), list=$('leaderboardList');
+  list.replaceChildren();
+  if(!cloud){status.textContent='Online žebříček se nepodařilo načíst.';return;}
+  if(!authUser){status.textContent='Pro zobrazení žebříčku se nejdřív přihlas v části ÚČET.';return;}
+  status.textContent='Načítání žebříčku…';
+  try{
+    if(cloudSaveTimer){clearTimeout(cloudSaveTimer);cloudSaveTimer=null;}
+    await saveCloudProgress();
+    const {data,error}=await cloud.rpc('get_game_leaderboard',{p_category:leaderboardCategory,p_limit:100});
+    if(error)throw error;
+    if(!Array.isArray(data)||data.length===0){status.textContent='Zatím tu nejsou žádní hráči.';return;}
+    status.textContent=leaderboardCategory==='xp'?'Pořadí podle celoživotních XP':'Pořadí podle jablíček';
+    for(const entry of data){
+      const row=document.createElement('div');
+      row.className='leaderRow'+(entry.is_me?' me':'');
+      const rank=document.createElement('div');rank.className='leaderRank';rank.textContent='#'+entry.rank_number;
+      const name=document.createElement('div');name.className='leaderName';name.textContent=(entry.nickname||'Hráč')+(entry.is_me?'  (TY)':'');
+      const score=document.createElement('div');score.className='leaderScore';score.textContent=formatLeaderboardScore(entry.score)+(leaderboardCategory==='xp'?' XP':' 🍎');
+      row.append(rank,name,score);list.append(row);
+    }
+  }catch(error){
+    status.textContent='Žebříček se nepodařilo načíst: '+(error?.message||'neznámá chyba');
+  }
+}
+$('leaderboardBtn').addEventListener('click',()=>{showPanel('leaderboardPanel');loadLeaderboard();});
+$('leaderboardBack').addEventListener('click',()=>showPanel('mainPanel'));
+$('leaderXpBtn').addEventListener('click',()=>setLeaderboardTab('xp'));
+$('leaderApplesBtn').addEventListener('click',()=>setLeaderboardTab('apples'));
+
 $('registerBtn').addEventListener('click',registerAccount);
 $('loginBtn').addEventListener('click',loginAccount);
 $('logoutBtn').addEventListener('click',logoutAccount);
