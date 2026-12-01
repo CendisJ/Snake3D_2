@@ -200,7 +200,7 @@ const MAX_RANGE_LEVEL = 5;
 let speedLevel = Math.min(MAX_SPEED_LEVEL, Math.max(0, Number(save.speedLevel)||0)), incomeLevel = Math.min(MAX_UPGRADE_LEVEL, Math.max(0, Number(save.incomeLevel)||0)), agilityLevel = Math.min(MAX_UPGRADE_LEVEL, Math.max(0, Number(save.agilityLevel)||0));
 let rangeLevel = Math.min(MAX_RANGE_LEVEL, Math.max(0, Number(save.rangeLevel)||0));
 let xp = 0, running = false, paused = false, lastTime = 0, elapsed = 0;
-let returningFromMenu = false;
+let returningFromMenu = false, hasSavedRun = false;
 let worldX = 0, worldY = 0, angle = 0, targetAngle = 0;
 let portalWorldX = 0, portalWorldY = 0;
 let foods = [], particles = [], audioCtx = null, musicOn = save.musicOn !== false, musicTimer = null;
@@ -218,8 +218,12 @@ const START_SNAKE_LENGTH = 260;
 const snake = {length:START_SNAKE_LENGTH, points:[]};
 let width=0,height=0,dpr=1, pointerX=0,pointerY=0;
 function loadSave(){try{return JSON.parse(localStorage.getItem(STORE))||{};}catch(e){return {};}}
+function currentGameState(){
+  if(!snake.points.length || !hasSavedRun && !running && !returningFromMenu)return null;
+  return {snakeLength:snake.length,worldX,worldY,angle,xp};
+}
 function persist(){
-  save={coins,selectedSkin,unlocked:[...unlocked],trailUnlocked:[...trailUnlocked],selectedTrail,speedLevel,incomeLevel,agilityLevel,rangeLevel,musicOn,totalXp,bestLength};
+  save={coins,selectedSkin,unlocked:[...unlocked],trailUnlocked:[...trailUnlocked],selectedTrail,speedLevel,incomeLevel,agilityLevel,rangeLevel,musicOn,totalXp,bestLength,gameState:currentGameState()};
   try{localStorage.setItem(STORE,JSON.stringify(save));}catch(e){}
   queueCloudSave();
 }
@@ -278,7 +282,25 @@ function randFood(){
   return {x:worldX+(Math.random()-.5)*width*1.7,y:worldY+(Math.random()-.5)*height*1.7,type,xp:v[0],coins:v[1],r:v[2],color:v[3],pulse:Math.random()*TAU};
 }
 function fillFoods(){while(foods.length<100)foods.push(randFood());}
+function restoreGameState(state){
+  if(!state || !Number.isFinite(Number(state.snakeLength)))return false;
+  snake.length=Math.max(START_SNAKE_LENGTH,Math.min(100000,Number(state.snakeLength)));
+  worldX=Number.isFinite(Number(state.worldX))?Number(state.worldX):0;
+  worldY=Number.isFinite(Number(state.worldY))?Number(state.worldY):0;
+  angle=Number.isFinite(Number(state.angle))?Number(state.angle):0;
+  targetAngle=angle;
+  xp=Math.max(0,Number(state.xp)||0);
+  elapsed=1000;
+  snake.points=[];
+  const count=Math.max(60,Math.ceil(snake.length/2.5));
+  for(let i=0;i<count;i++)snake.points.push({x:worldX-Math.cos(angle)*i*2.5,y:worldY-Math.sin(angle)*i*2.5});
+  trailParticleHistory.length=0;particles=[];foods=[];fillFoods();spawnBots();
+  portalWorldX=worldX+Math.cos(angle)*28;portalWorldY=worldY+Math.sin(angle)*28;
+  hasSavedRun=true;
+  return true;
+}
 function resetGame(){
+  hasSavedRun=false;
   trailParticleHistory.length=0;
   xp=0;worldX=0;worldY=0;angle=0;targetAngle=0;elapsed=0;snake.length=START_SNAKE_LENGTH;bots=[];
   snake.points=[];for(let i=0;i<60;i++)snake.points.push({x:-Math.cos(angle)*i*4.2,y:-Math.sin(angle)*i*4.2});
@@ -331,6 +353,7 @@ function killBot(bot){
 }
 function gameOver(){
   if(!running)return;
+  hasSavedRun=false;
   running=false;paused=false;
   $('paused').style.display='none';
   $('upgradePanel').style.display='none';
@@ -451,7 +474,8 @@ function showPanel(name){
   $(name).style.display='block';
 }
 function startGame(){
-  if(!returningFromMenu)resetGame();
+  if(!returningFromMenu&&!hasSavedRun)resetGame();
+  hasSavedRun=false;
   returningFromMenu=false;
   overlay.style.display='none';gameEl.style.display='block';
   running=true;paused=false;$('paused').style.display='none';lastTime=performance.now();
@@ -845,10 +869,13 @@ function drawMinimap(){
   mctx.fillStyle='#eaffed';mctx.font='bold 9px system-ui';mctx.textAlign='center';
   mctx.fillText('RADAR',cx,h-8);
 }
+let lastRunSave=0;
 function loop(now){
   if(!running||paused)return;
   const dt=Math.min((now-lastTime)/1000,.04);lastTime=now;elapsed+=dt;
-  move(dt);draw();requestAnimationFrame(loop);
+  move(dt);draw();
+  if(authUser && now-lastRunSave>4000){lastRunSave=now;persist();}
+  requestAnimationFrame(loop);
 }
 function setTargetFromPoint(x,y){
   const dx=x-width/2,dy=y-height/2;
@@ -1034,7 +1061,7 @@ async function logoutAccount(){
   if(error){accountMessage('Odhlášení se nepovedlo: '+error.message);return;}
   authUser=null;updateAccountUI();accountMessage('Byl jsi odhlášen.');
 }
-function currentProgress(){return {coins,selectedSkin,unlocked:[...unlocked],trailUnlocked:[...trailUnlocked],selectedTrail,speedLevel,incomeLevel,agilityLevel,rangeLevel,musicOn,totalXp,bestLength};}
+function currentProgress(){return {coins,selectedSkin,unlocked:[...unlocked],trailUnlocked:[...trailUnlocked],selectedTrail,speedLevel,incomeLevel,agilityLevel,rangeLevel,musicOn,totalXp,bestLength,gameState:currentGameState()};}
 function applyProgress(p){
   if(!p||typeof p!=='object')return;
   if(Number.isFinite(Number(p.coins)))coins=Math.max(0,Number(p.coins));
@@ -1052,6 +1079,10 @@ function applyProgress(p){
   if(typeof p.musicOn==='boolean')musicOn=p.musicOn;
   totalXp=Math.max(0,Number(p.totalXp)||0);
   bestLength=Math.max(START_SNAKE_LENGTH,Number(p.bestLength)||START_SNAKE_LENGTH);
+  if(Object.prototype.hasOwnProperty.call(p,'gameState')){
+    if(p.gameState)restoreGameState(p.gameState);
+    else hasSavedRun=false;
+  }
   persistLocalOnly();updateMoney();updateMusicButton();
 }
 function persistLocalOnly(){
@@ -1089,7 +1120,7 @@ async function initAuth(){
   if(authUser)await loadCloudProgress();
   updateAccountUI();
 }
-window.addEventListener('beforeunload',()=>{if(authUser)saveCloudProgress();});
+window.addEventListener('beforeunload',()=>{if(running||returningFromMenu||hasSavedRun)persist();if(authUser)saveCloudProgress();});
 function updateMusicButton(){$('musicBtn').textContent=musicOn?tr('musicOn'):tr('musicOff');}
 function startMusic(){
   if(!musicOn)return;
@@ -1122,6 +1153,7 @@ document.addEventListener('keydown',e=>{
   else if(!paused)openUpgrades();
 });
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&running&&!paused)togglePause();});
+if(save.gameState)restoreGameState(save.gameState);
 applyLanguage();updateMoney();updateMusicButton();showPanel('mainPanel');initAuth();
 })();
 </script>
