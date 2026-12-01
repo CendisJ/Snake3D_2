@@ -303,7 +303,8 @@ function resetGame(){
   hasSavedRun=false;
   trailParticleHistory.length=0;
   xp=0;worldX=0;worldY=0;angle=0;targetAngle=0;elapsed=0;snake.length=START_SNAKE_LENGTH;bots=[];
-  snake.points=[];for(let i=0;i<60;i++)snake.points.push({x:-Math.cos(angle)*i*4.2,y:-Math.sin(angle)*i*4.2});
+  // Tělo začíná pouze pod hlavou; další body vznikají přímo na trase hada při pohybu.
+  snake.points=[{x:worldX,y:worldY}];
   // Portál zůstává na pevném místě ve světě a není přilepený k hadovi.
   portalWorldX=worldX+Math.cos(angle)*28;
   portalWorldY=worldY+Math.sin(angle)*28;
@@ -563,7 +564,7 @@ function shadeHex(hex,factor=0.16){
 function draw(){
   ctx.clearRect(0,0,width,height);
   // Rychlost vyjíždění z portálu odpovídá aktuální rychlosti hada.
-  const emergenceDuration=2*BASE_SPEED/(BASE_SPEED+speedLevel*13);
+  const emergenceDuration=snake.length/(BASE_SPEED+speedLevel*13);
   const bg=ctx.createRadialGradient(width/2,height/2,20,width/2,height/2,Math.max(width,height)*.8);
   bg.addColorStop(0,'#102b1d');bg.addColorStop(1,'#06110c');
   ctx.fillStyle=bg;ctx.fillRect(0,0,width,height);
