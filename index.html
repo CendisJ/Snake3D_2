@@ -200,7 +200,9 @@ const MAX_RANGE_LEVEL = 5;
 let speedLevel = Math.min(MAX_SPEED_LEVEL, Math.max(0, Number(save.speedLevel)||0)), incomeLevel = Math.min(MAX_UPGRADE_LEVEL, Math.max(0, Number(save.incomeLevel)||0)), agilityLevel = Math.min(MAX_UPGRADE_LEVEL, Math.max(0, Number(save.agilityLevel)||0));
 let rangeLevel = Math.min(MAX_RANGE_LEVEL, Math.max(0, Number(save.rangeLevel)||0));
 let xp = 0, running = false, paused = false, lastTime = 0, elapsed = 0;
+let returningFromMenu = false;
 let worldX = 0, worldY = 0, angle = 0, targetAngle = 0;
+let portalWorldX = 0, portalWorldY = 0;
 let foods = [], particles = [], audioCtx = null, musicOn = save.musicOn !== false, musicTimer = null;
 let bots = [];
 // Historie částic TRAIL: každá stopa zůstane ve světě přesně 1 sekundu.
@@ -280,6 +282,9 @@ function resetGame(){
   trailParticleHistory.length=0;
   xp=0;worldX=0;worldY=0;angle=0;targetAngle=0;elapsed=0;snake.length=START_SNAKE_LENGTH;bots=[];
   snake.points=[];for(let i=0;i<60;i++)snake.points.push({x:-Math.cos(angle)*i*4.2,y:-Math.sin(angle)*i*4.2});
+  // Portál zůstává na pevném místě ve světě a není přilepený k hadovi.
+  portalWorldX=worldX+Math.cos(angle)*28;
+  portalWorldY=worldY+Math.sin(angle)*28;
   foods=[];particles=[];fillFoods();spawnBots();updateMoney();
 }
 const BOT_NAMES=['Munch','Zippy','Noodle','Pixel','Bubbles','Turbo','Wiggles','Comet','Jelly','Dash','Milo','Pogo','Twister','Blinky','Rocket','Doodle','Waffle','Zoom','Pebble','Sushi'];
@@ -446,12 +451,15 @@ function showPanel(name){
   $(name).style.display='block';
 }
 function startGame(){
-  resetGame();overlay.style.display='none';gameEl.style.display='block';
+  if(!returningFromMenu)resetGame();
+  returningFromMenu=false;
+  overlay.style.display='none';gameEl.style.display='block';
   running=true;paused=false;$('paused').style.display='none';lastTime=performance.now();
   requestAnimationFrame(loop);
   if(musicOn)startMusic();
 }
 function backToMenu(){
+  returningFromMenu=true;
   running=false;paused=false;trailParticleHistory.length=0;gameEl.style.display='none';overlay.style.display='flex';
   showPanel('mainPanel');stopMusic();updateMoney();persist();
 }
@@ -657,9 +665,9 @@ function draw(){
       }else{
         ctx.fillStyle=trail.color;
       }
-      ctx.globalAlpha=Math.max(.35,1-i/visibleSnakePoints.length*.55);
+      ctx.globalAlpha=Math.max(.16,1-i/visibleSnakePoints.length*.55)*.48;
       ctx.shadowColor=ctx.fillStyle;
-      ctx.shadowBlur=trail.type==='fire'?13:9;
+      ctx.shadowBlur=trail.type==='fire'?7:5;
       const r=(trail.type==='fire'?5.2:trail.type==='stars'?4.5:4.2)*pulse;
       ctx.beginPath();ctx.arc(tx,ty,r,0,TAU);ctx.fill();
       if(trail.type==='stars'){
@@ -691,12 +699,12 @@ function draw(){
         const ax=px+nx*side*(spread+drift)+Math.cos(phase)*2;
         const ay=py+ny*side*(spread+drift)+Math.sin(phase)*2;
         const size=1.8+(Math.sin(phase*1.6)+1)*.8;
-        ctx.globalAlpha=.48+.32*(Math.sin(phase)+1)/2;
+        ctx.globalAlpha=.22+.18*(Math.sin(phase)+1)/2;
         ctx.fillStyle=trail.type==='rainbow'
           ? `hsl(${(elapsed*150+i*17+side*35)%360},100%,68%)`
           : particleColor;
         ctx.shadowColor=ctx.fillStyle;
-        ctx.shadowBlur=trail.type==='fire'?11:8;
+        ctx.shadowBlur=trail.type==='fire'?6:4;
         ctx.beginPath();ctx.arc(ax,ay,size,0,TAU);ctx.fill();
         // Uložíme pozici částice ve světových souřadnicích, aby stopa
         // zůstala na místě i při pohybu kamery a postupně zmizela za 1 s.
@@ -709,9 +717,9 @@ function draw(){
     trailParticleHistory=trailParticleHistory.filter(q=>elapsed-q.t<1);
     for(const q of trailParticleHistory){
       const age=Math.max(0,elapsed-q.t);
-      ctx.globalAlpha=(1-age)*.48;
-      ctx.fillStyle=q.color;ctx.shadowColor=q.color;ctx.shadowBlur=6*(1-age);
-      ctx.beginPath();ctx.arc(cx+q.x-worldX,cy+q.y-worldY,1.5+1.2*(1-age),0,TAU);ctx.fill();
+      ctx.globalAlpha=(1-age)*.25;
+      ctx.fillStyle=q.color;ctx.shadowColor=q.color;ctx.shadowBlur=3*(1-age);
+      ctx.beginPath();ctx.arc(cx+q.x-worldX,cy+q.y-worldY,1.2+.8*(1-age),0,TAU);ctx.fill();
     }
     ctx.restore();
   }else if(trail.type==='none'){
@@ -745,7 +753,7 @@ function draw(){
 
   // Startovní černá díra: had z ní postupně vyjíždí a bílý prstenec se zavře.
   if(elapsed<emergenceDuration){
-    const portalX=width/2-worldX,portalY=height/2-worldY;
+    const portalX=width/2+portalWorldX-worldX,portalY=height/2+portalWorldY-worldY;
     const progress=Math.min(1,elapsed/emergenceDuration);
     const fade=1-progress;
     const pulse=Math.sin(elapsed*6)*2;
