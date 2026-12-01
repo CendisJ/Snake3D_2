@@ -17,6 +17,10 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .pill{background:#071b13dd;border:1px solid #3c6b4d;border-radius:13px;padding:8px 12px;font-weight:800;font-size:14px;box-shadow:0 3px 12px #0006}
 #hudRight{display:flex;gap:8px;pointer-events:auto}
 #pauseBtn,#menuBtn{padding:8px 12px}
+#staminaHud{position:absolute;top:61px;left:12px;width:180px;padding:7px 10px;background:#071b13dd;border:1px solid #3c6b4d;border-radius:11px;box-shadow:0 3px 12px #0006;pointer-events:none}
+#staminaLabel{display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:900;letter-spacing:.5px;margin-bottom:5px;color:#d9ffe0}
+#staminaTrack{height:8px;border-radius:99px;background:#172b20;overflow:hidden;border:1px solid #355b40}
+#staminaFill{height:100%;width:100%;border-radius:99px;background:linear-gradient(90deg,#49d878,#b8ffbd);transition:width .06s linear}
 #upgradeBar{position:absolute;bottom:15px;left:50%;transform:translateX(-50%);display:flex;gap:9px;pointer-events:auto}
 #upgradeBar button{min-width:150px;padding:11px 16px;font-size:14px}
 #upgradePanel{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:16px;background:#04100dcc;z-index:5}
@@ -70,6 +74,10 @@ h2{font-size:28px;margin:6px 0 18px;color:#c7ffd0}
       <button id="menuBtn">MENU</button>
       <button id="pauseBtn">Ⅱ</button>
     </div>
+  </div>
+  <div id="staminaHud">
+    <div id="staminaLabel">⚡ STAMINA <span id="staminaValue">100</span>%</div>
+    <div id="staminaTrack"><div id="staminaFill"></div></div>
   </div>
   <div id="toast"></div>
   <div id="upgradeBar">
@@ -217,6 +225,9 @@ const minimap = $('minimap'), mctx = minimap.getContext('2d');
 const START_SNAKE_LENGTH = 260;
 const snake = {length:START_SNAKE_LENGTH, points:[]};
 let width=0,height=0,dpr=1, pointerX=0,pointerY=0;
+const MAX_STAMINA=150;
+let stamina=MAX_STAMINA, sprintHeld=false;
+let snakePointCarry=0;
 function loadSave(){try{return JSON.parse(localStorage.getItem(STORE))||{};}catch(e){return {};}}
 function currentGameState(){
   if(!snake.points.length || !hasSavedRun && !running && !returningFromMenu)return null;
@@ -292,6 +303,7 @@ function restoreGameState(state){
   xp=Math.max(0,Number(state.xp)||0);
   elapsed=1000;
   snake.points=[];
+  snakePointCarry=0;
   const count=Math.max(60,Math.ceil(snake.length/2.5));
   for(let i=0;i<count;i++)snake.points.push({x:worldX-Math.cos(angle)*i*2.5,y:worldY-Math.sin(angle)*i*2.5});
   trailParticleHistory.length=0;particles=[];foods=[];fillFoods();spawnBots();
@@ -301,10 +313,12 @@ function restoreGameState(state){
 }
 function resetGame(){
   hasSavedRun=false;
+  sprintHeld=false;stamina=MAX_STAMINA;updateStaminaHud();
   trailParticleHistory.length=0;
   xp=0;worldX=0;worldY=0;angle=0;targetAngle=0;elapsed=0;snake.length=START_SNAKE_LENGTH;bots=[];
   // Tělo začíná pouze pod hlavou; další body vznikají přímo na trase hada při pohybu.
   snake.points=[{x:worldX,y:worldY}];
+  snakePointCarry=0;
   // Portál zůstává na pevném místě ve světě a není přilepený k hadovi.
   portalWorldX=worldX+Math.cos(angle)*28;
   portalWorldY=worldY+Math.sin(angle)*28;
@@ -354,6 +368,7 @@ function killBot(bot){
 }
 function gameOver(){
   if(!running)return;
+  sprintHeld=false;
   hasSavedRun=false;
   running=false;paused=false;
   $('paused').style.display='none';
@@ -476,6 +491,7 @@ function showPanel(name){
 }
 function startGame(){
   if(!returningFromMenu&&!hasSavedRun)resetGame();
+  sprintHeld=false;updateStaminaHud();
   hasSavedRun=false;
   returningFromMenu=false;
   overlay.style.display='none';gameEl.style.display='block';
@@ -484,26 +500,56 @@ function startGame(){
   if(musicOn)startMusic();
 }
 function backToMenu(){
+  sprintHeld=false;
   returningFromMenu=true;
   running=false;paused=false;trailParticleHistory.length=0;gameEl.style.display='none';overlay.style.display='flex';
   showPanel('mainPanel');stopMusic();updateMoney();persist();
 }
 function togglePause(){
   if(!running)return;
-  paused=!paused;$('paused').style.display=paused?'flex':'none';
+  paused=!paused;
+  if(paused)sprintHeld=false;
+  $('paused').style.display=paused?'flex':'none';
   if(!paused){lastTime=performance.now();requestAnimationFrame(loop);}
 }
 function normAngle(a){while(a>Math.PI)a-=TAU;while(a<-Math.PI)a+=TAU;return a;}
+function updateStaminaHud(){
+  const value=Math.max(0,Math.min(MAX_STAMINA,stamina));
+  const percent=Math.round(value/MAX_STAMINA*100);
+  $('staminaValue').textContent=percent;
+  $('staminaFill').style.width=`${percent}%`;
+  $('staminaFill').style.background=percent<=20
+    ? 'linear-gradient(90deg,#e85a5a,#ffb36b)'
+    : 'linear-gradient(90deg,#49d878,#b8ffbd)';
+}
 function move(dt){
   const turn=normAngle(targetAngle-angle);
   const turnRate=3.2+agilityLevel*0.65;
   angle+=Math.max(-turnRate*dt,Math.min(turnRate*dt,turn));
-  const speed=BASE_SPEED+speedLevel*13;
+  const sprinting=sprintHeld&&stamina>0;
+  if(sprinting)stamina=Math.max(0,stamina-38*dt);
+  else if(!sprintHeld)stamina=Math.min(MAX_STAMINA,stamina+24*dt);
+  const speed=(BASE_SPEED+speedLevel*13)*(sprinting?1.65:1);
+  updateStaminaHud();
+  const previousX=worldX,previousY=worldY;
   worldX+=Math.cos(angle)*speed*dt;
   worldY+=Math.sin(angle)*speed*dt;
   // Když hráč opustí kruhovou mapu, hra končí.
   if(Math.hypot(worldX,worldY)>=MAP_RADIUS){gameOver();return;}
-  snake.points.unshift({x:worldX,y:worldY});
+  // Body těla vkládáme podle uražené vzdálenosti, ne podle FPS.
+  // Sprint tak hada pouze zrychlí, ale neroztáhne jeho tělo.
+  const dx=worldX-previousX,dy=worldY-previousY;
+  const travelled=Math.hypot(dx,dy);
+  const spacing=2.5;
+  if(travelled>0){
+    const ux=dx/travelled,uy=dy/travelled;
+    let distance=spacing-snakePointCarry;
+    while(distance<=travelled){
+      snake.points.unshift({x:previousX+ux*distance,y:previousY+uy*distance});
+      distance+=spacing;
+    }
+    snakePointCarry=(snakePointCarry+travelled)%spacing;
+  }
   const maxPoints=Math.ceil(snake.length/2.5);
   while(snake.points.length>maxPoints)snake.points.pop();
   const head=snake.points[0];
@@ -882,8 +928,15 @@ function setTargetFromPoint(x,y){
   const dx=x-width/2,dy=y-height/2;
   if(Math.hypot(dx,dy)>10)targetAngle=Math.atan2(dy,dx);
 }
-canvas.addEventListener('pointerdown',e=>{pointerX=e.clientX;pointerY=e.clientY;setTargetFromPoint(pointerX,pointerY);});
+canvas.addEventListener('pointerdown',e=>{
+  pointerX=e.clientX;pointerY=e.clientY;setTargetFromPoint(pointerX,pointerY);
+  if(e.pointerType==='mouse'&&e.button===0){sprintHeld=true;e.preventDefault();}
+});
 canvas.addEventListener('pointermove',e=>{pointerX=e.clientX;pointerY=e.clientY;setTargetFromPoint(pointerX,pointerY);});
+window.addEventListener('pointerup',e=>{if(e.pointerType==='mouse'&&e.button===0)sprintHeld=false;});
+window.addEventListener('pointercancel',()=>{sprintHeld=false;});
+window.addEventListener('blur',()=>{sprintHeld=false;});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)sprintHeld=false;});
 $('playBtn').addEventListener('click',startGame);
 $('playAgainBtn').addEventListener('click',startGame);
 $('gameOverMenuBtn').addEventListener('click',backToMenu);
