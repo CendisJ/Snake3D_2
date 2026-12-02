@@ -175,7 +175,8 @@ h2{font-size:28px;margin:6px 0 18px;color:#c7ffd0}
 const $ = id => document.getElementById(id);
 const canvas = $('canvas'), ctx = canvas.getContext('2d');
 const overlay = $('overlay'), gameEl = $('game');
-const STORE = 'snakeInfiniteSave_v3';
+const GUEST_STORE = 'snakeInfiniteSave_v3';
+let STORE = GUEST_STORE;
 const SUPABASE_URL = 'https://snilbvfzzyprgkhfofzr.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_EOPBRM7-Yhp8KjU4uJ-sww_tLo1sVjA';
 const cloud = window.supabase?.createClient(SUPABASE_URL, SUPABASE_KEY);
