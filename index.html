@@ -91,6 +91,7 @@ h2{font-size:28px;margin:6px 0 18px;color:#c7ffd0}
       <button id="incomeBtn">💰 Income · 🍎25</button>
       <button id="agilityBtn">🌀 Agility · 🍎25</button>
       <button id="rangeBtn">🧲 Range · 🍎1000</button>
+      <button id="staminaBtn">⚡ Stamina · 🍎100</button>
       <button id="upgradeCloseBtn" class="back">ZAVŘÍT</button>
     </div>
   </div>
@@ -225,7 +226,10 @@ const minimap = $('minimap'), mctx = minimap.getContext('2d');
 const START_SNAKE_LENGTH = 260;
 const snake = {length:START_SNAKE_LENGTH, points:[]};
 let width=0,height=0,dpr=1, pointerX=0,pointerY=0;
-const MAX_STAMINA=150;
+const BASE_MAX_STAMINA=150;
+const MAX_STAMINA_LEVEL=5;
+let staminaLevel=Math.min(MAX_STAMINA_LEVEL,Math.max(0,Number(save.staminaLevel)||0));
+let MAX_STAMINA=BASE_MAX_STAMINA+staminaLevel*15;
 let stamina=MAX_STAMINA, sprintHeld=false;
 let snakePointCarry=0;
 function loadSave(){try{return JSON.parse(localStorage.getItem(STORE))||{};}catch(e){return {};}}
@@ -234,7 +238,7 @@ function currentGameState(){
   return {snakeLength:snake.length,worldX,worldY,angle,xp};
 }
 function persist(){
-  save={coins,selectedSkin,unlocked:[...unlocked],trailUnlocked:[...trailUnlocked],selectedTrail,speedLevel,incomeLevel,agilityLevel,rangeLevel,musicOn,totalXp,bestLength,gameState:currentGameState()};
+  save={coins,selectedSkin,unlocked:[...unlocked],trailUnlocked:[...trailUnlocked],selectedTrail,speedLevel,incomeLevel,agilityLevel,rangeLevel,staminaLevel,musicOn,totalXp,bestLength,gameState:currentGameState()};
   try{localStorage.setItem(STORE,JSON.stringify(save));}catch(e){}
   queueCloudSave();
 }
@@ -247,8 +251,8 @@ function resize(){
 window.addEventListener('resize',resize);resize();
 let language = (()=>{try{return localStorage.getItem('snakeInfiniteLanguage')||'cs';}catch(e){return 'cs';}})();
 const translations={
-cs:{settings:'⚙ NASTAVENÍ',settingsSub:'Nastavení hry',musicOn:'♫ HUDBA: ZAPNUTA',musicOff:'♫ HUDBA: VYPNUTA',musicInfo:'Hudba se spustí po zapnutí. Je vytvořená přímo pro tuto hru.',language:'JAZYK',back:'← ZPĚT',play:'▶ HRÁT',account:'👤 ÚČET',skins:'🎨 SKINS',trails:'✨ TRAILS',menu:'MENU',upgrades:'⬆ VYLEPŠENÍ',upgradeTitle:'⬆ VYLEPŠENÍ',upgradeSub:'Vylepši svého hada za jablíčka.',close:'ZAVŘÍT',pause:'Pauza',resume:'POKRAČOVAT',mainMenu:'HLAVNÍ MENU',description:'Sbírej kuličky. Vylepšuj hada. Prozkoumávej nekonečný svět.',move:'Pohyb: táhni prstem nebo myší směrem, kterým chceš jet.',leaderboard:'🏆 ŽEBŘÍČEK',top100:'Nejlepších 100 hráčů',loading:'Načítání žebříčku…',skinsSub:'Vyber si vzhled svého hada.',trailsSub:'Kupuj a vybírej efekty, které zůstávají za tvým hadem.',accountTitle:'👤 HRÁČSKÝ ÚČET',accountSub:'Přihlas se nebo si vytvoř účet. Postup se pak bude ukládat online.',nickname:'Přezdívka (při registraci)',email:'E-mail',password:'Heslo',register:'VYTVOŘIT ÚČET',login:'PŘIHLÁSIT SE',logout:'ODHLÁSIT SE',gameOverSub:'Tvůj had narazil! Zkus to znovu.',playAgain:'▶ HRÁT ZNOVU',apples:'🍎 JABLÍČKA:',selected:'VYBRÁNO',use:'POUŽÍT',speedToast:'Rychlost vylepšena!',incomeToast:'Všechny kuličky dávají více jablíček!',agilityToast:'Obratnost vylepšena!',rangeToast:'Range zvýšen na {n} bloků!',leaderError:'Online žebříček se nepodařilo načíst.',leaderLogin:'Pro zobrazení žebříčku se nejdřív přihlas v části ÚČET.',leaderEmpty:'Zatím tu nejsou žádní hráči.',leaderXp:'Pořadí podle celoživotních XP',leaderApples:'Pořadí podle jablíček',you:'TY',none:'Žádný',fire:'Oheň',rainbow:'Duhový',stars:'Hvězdy'},
-en:{settings:'⚙ SETTINGS',settingsSub:'Game settings',musicOn:'♫ MUSIC: ON',musicOff:'♫ MUSIC: OFF',musicInfo:'Music starts when enabled. It was created for this game.',language:'LANGUAGE',back:'← BACK',play:'▶ PLAY',account:'👤 ACCOUNT',skins:'🎨 SKINS',trails:'✨ TRAILS',menu:'MENU',upgrades:'⬆ UPGRADES',upgradeTitle:'⬆ UPGRADES',upgradeSub:'Upgrade your snake with apples.',close:'CLOSE',pause:'Paused',resume:'RESUME',mainMenu:'MAIN MENU',description:'Collect orbs. Upgrade your snake. Explore an endless world.',move:'Move: drag your finger or mouse in the direction you want to go.',leaderboard:'🏆 LEADERBOARD',top100:'Top 100 players',loading:'Loading leaderboard…',skinsSub:'Choose your snake appearance.',trailsSub:'Buy and choose effects that follow your snake.',accountTitle:'👤 PLAYER ACCOUNT',accountSub:'Log in or create an account to save your progress online.',nickname:'Nickname (for registration)',email:'Email',password:'Password',register:'CREATE ACCOUNT',login:'LOG IN',logout:'LOG OUT',gameOverSub:'Your snake crashed! Try again.',playAgain:'▶ PLAY AGAIN',apples:'🍎 APPLES:',selected:'SELECTED',use:'EQUIP',speedToast:'Speed upgraded!',incomeToast:'All orbs now give more apples!',agilityToast:'Agility upgraded!',rangeToast:'Range increased to {n} blocks!',leaderError:'Could not load the online leaderboard.',leaderLogin:'Log in in the ACCOUNT section to view the leaderboard.',leaderEmpty:'No players yet.',leaderXp:'Ranked by lifetime XP',leaderApples:'Ranked by apples',you:'YOU',none:'None',fire:'Fire',rainbow:'Rainbow',stars:'Stars'}
+cs:{settings:'⚙ NASTAVENÍ',settingsSub:'Nastavení hry',musicOn:'♫ HUDBA: ZAPNUTA',musicOff:'♫ HUDBA: VYPNUTA',musicInfo:'Hudba se spustí po zapnutí. Je vytvořená přímo pro tuto hru.',language:'JAZYK',back:'← ZPĚT',play:'▶ HRÁT',account:'👤 ÚČET',skins:'🎨 SKINS',trails:'✨ TRAILS',menu:'MENU',upgrades:'⬆ VYLEPŠENÍ',upgradeTitle:'⬆ VYLEPŠENÍ',upgradeSub:'Vylepši svého hada za jablíčka.',close:'ZAVŘÍT',pause:'Pauza',resume:'POKRAČOVAT',mainMenu:'HLAVNÍ MENU',description:'Sbírej kuličky. Vylepšuj hada. Prozkoumávej nekonečný svět.',move:'Pohyb: táhni prstem nebo myší směrem, kterým chceš jet.',leaderboard:'🏆 ŽEBŘÍČEK',top100:'Nejlepších 100 hráčů',loading:'Načítání žebříčku…',skinsSub:'Vyber si vzhled svého hada.',trailsSub:'Kupuj a vybírej efekty, které zůstávají za tvým hadem.',accountTitle:'👤 HRÁČSKÝ ÚČET',accountSub:'Přihlas se nebo si vytvoř účet. Postup se pak bude ukládat online.',nickname:'Přezdívka (při registraci)',email:'E-mail',password:'Heslo',register:'VYTVOŘIT ÚČET',login:'PŘIHLÁSIT SE',logout:'ODHLÁSIT SE',gameOverSub:'Tvůj had narazil! Zkus to znovu.',playAgain:'▶ HRÁT ZNOVU',apples:'🍎 JABLÍČKA:',selected:'VYBRÁNO',use:'POUŽÍT',speedToast:'Rychlost vylepšena!',incomeToast:'Všechny kuličky dávají více jablíček!',agilityToast:'Obratnost vylepšena!',rangeToast:'Range zvýšen na {n} bloků!',staminaToast:'Maximální stamina zvýšena!',energyToast:'+35 % STAMINY ⚡',staminaName:'Stamina',leaderError:'Online žebříček se nepodařilo načíst.',leaderLogin:'Pro zobrazení žebříčku se nejdřív přihlas v části ÚČET.',leaderEmpty:'Zatím tu nejsou žádní hráči.',leaderXp:'Pořadí podle celoživotních XP',leaderApples:'Pořadí podle jablíček',you:'TY',none:'Žádný',fire:'Oheň',rainbow:'Duhový',stars:'Hvězdy'},
+en:{settings:'⚙ SETTINGS',settingsSub:'Game settings',musicOn:'♫ MUSIC: ON',musicOff:'♫ MUSIC: OFF',musicInfo:'Music starts when enabled. It was created for this game.',language:'LANGUAGE',back:'← BACK',play:'▶ PLAY',account:'👤 ACCOUNT',skins:'🎨 SKINS',trails:'✨ TRAILS',menu:'MENU',upgrades:'⬆ UPGRADES',upgradeTitle:'⬆ UPGRADES',upgradeSub:'Upgrade your snake with apples.',close:'CLOSE',pause:'Paused',resume:'RESUME',mainMenu:'MAIN MENU',description:'Collect orbs. Upgrade your snake. Explore an endless world.',move:'Move: drag your finger or mouse in the direction you want to go.',leaderboard:'🏆 LEADERBOARD',top100:'Top 100 players',loading:'Loading leaderboard…',skinsSub:'Choose your snake appearance.',trailsSub:'Buy and choose effects that follow your snake.',accountTitle:'👤 PLAYER ACCOUNT',accountSub:'Log in or create an account to save your progress online.',nickname:'Nickname (for registration)',email:'Email',password:'Password',register:'CREATE ACCOUNT',login:'LOG IN',logout:'LOG OUT',gameOverSub:'Your snake crashed! Try again.',playAgain:'▶ PLAY AGAIN',apples:'🍎 APPLES:',selected:'SELECTED',use:'EQUIP',speedToast:'Speed upgraded!',incomeToast:'All orbs now give more apples!',agilityToast:'Agility upgraded!',rangeToast:'Range increased to {n} blocks!',staminaToast:'Maximum stamina increased!',energyToast:'+35% STAMINA ⚡',staminaName:'Stamina',leaderError:'Could not load the online leaderboard.',leaderLogin:'Log in in the ACCOUNT section to view the leaderboard.',leaderEmpty:'No players yet.',leaderXp:'Ranked by lifetime XP',leaderApples:'Ranked by apples',you:'YOU',none:'None',fire:'Fire',rainbow:'Rainbow',stars:'Stars'}
 };
 function tr(key){return (translations[language]||translations.cs)[key]??translations.cs[key]??key;}
 function applyLanguage(){
@@ -279,15 +283,21 @@ function updateMoney(){
   $('coins').textContent=coins;$('menuCoins').textContent=coins;$('skinCoins').textContent=coins;$('trailCoins').textContent=coins;
   $('xp').textContent=xp;
   const sc=25+speedLevel*30, ic=25+incomeLevel*30, ac=25+agilityLevel*30;
-  const rc=1000*Math.pow(4,rangeLevel);
+  const rc=1000*Math.pow(4,rangeLevel), stc=[100,250,500,900,1500][staminaLevel];
   $('speedBtn').textContent=speedLevel>=MAX_SPEED_LEVEL?`⚡ ${language==='en'?'Speed':'Rychlost'} Lv.${speedLevel}/11 · ${language==='en'?'MAX':'MAX'}`:`⚡ ${language==='en'?'Speed':'Rychlost'} Lv.${speedLevel}/11 · 🍎${sc}`;
   $('incomeBtn').textContent=incomeLevel>=MAX_UPGRADE_LEVEL?`💰 ${language==='en'?'Income':'Příjem'} Lv.${incomeLevel}/10 · MAX`:`💰 ${language==='en'?'Income':'Příjem'} Lv.${incomeLevel}/10 · 🍎${ic}`;
   $('agilityBtn').textContent=agilityLevel>=MAX_UPGRADE_LEVEL?`🌀 ${language==='en'?'Agility':'Obratnost'} Lv.${agilityLevel}/10 · MAX`:`🌀 ${language==='en'?'Agility':'Obratnost'} Lv.${agilityLevel}/10 · 🍎${ac}`;
   $('rangeBtn').textContent=rangeLevel>=MAX_RANGE_LEVEL?`🧲 ${language==='en'?'Range':'Dosah'} Lv.${rangeLevel}/5 · MAX`:`🧲 ${language==='en'?'Range':'Dosah'} Lv.${rangeLevel}/5 · 🍎${rc}`;
-  $('speedBtn').disabled=speedLevel>=MAX_SPEED_LEVEL||coins<sc;$('incomeBtn').disabled=incomeLevel>=MAX_UPGRADE_LEVEL||coins<ic;$('agilityBtn').disabled=agilityLevel>=MAX_UPGRADE_LEVEL||coins<ac;$('rangeBtn').disabled=rangeLevel>=MAX_RANGE_LEVEL||coins<rc;
+  $('staminaBtn').textContent=staminaLevel>=MAX_STAMINA_LEVEL?`⚡ Stamina Lv.${staminaLevel}/5 · MAX`:`⚡ Stamina Lv.${staminaLevel}/5 · 🍎${stc}`;
+  $('speedBtn').disabled=speedLevel>=MAX_SPEED_LEVEL||coins<sc;$('incomeBtn').disabled=incomeLevel>=MAX_UPGRADE_LEVEL||coins<ic;$('agilityBtn').disabled=agilityLevel>=MAX_UPGRADE_LEVEL||coins<ac;$('rangeBtn').disabled=rangeLevel>=MAX_RANGE_LEVEL||coins<rc;$('staminaBtn').disabled=staminaLevel>=MAX_STAMINA_LEVEL||coins<stc;
 }
 function randFood(){
-  const a=Math.random(), type=a<.45?'bad':a<.85?'normal':a<.97?'good':'rare';
+  const a=Math.random();
+  if(a<.02){
+    return {x:worldX+(Math.random()-.5)*width*1.7,y:worldY+(Math.random()-.5)*height*1.7,
+      type:'energy',xp:0,coins:0,r:9,color:'#35e9e3',pulse:Math.random()*TAU};
+  }
+  const roll=(a-.02)/.98, type=roll<.45?'bad':roll<.85?'normal':roll<.97?'good':'rare';
   const ranges={bad:[0,1,5,'#ff5362'],normal:[1,2,6,'#ffd84a'],good:[3,8,8,'#5cff8a'],rare:[5,18,10,'#c38bff']};
   const v=ranges[type];
   return {x:worldX+(Math.random()-.5)*width*1.7,y:worldY+(Math.random()-.5)*height*1.7,type,xp:v[0],coins:v[1],r:v[2],color:v[3],pulse:Math.random()*TAU};
@@ -573,6 +583,13 @@ function move(dt){
     }
 
     if(dx*dx+dy*dy<pickupRadius*pickupRadius){
+      if(f.type==='energy'){
+        stamina=Math.min(MAX_STAMINA,stamina+MAX_STAMINA*0.35);
+        for(let p=0;p<12;p++)particles.push({x:f.x,y:f.y,vx:(Math.random()-.5)*110,vy:(Math.random()-.5)*110,life:.5,color:'#35e9e3'});
+        foods.splice(i,1);foods.push(randFood());updateStaminaHud();persist();
+        toast(tr('energyToast'));
+        continue;
+      }
       xp=Math.max(0,xp+f.xp);
       totalXp+=f.xp;
       snake.length+=12;
@@ -630,9 +647,20 @@ function draw(){
     const x=cx+(f.x-worldX),y=cy+(f.y-worldY);
     if(x<-20||y<-20||x>width+20||y>height+20)continue;
     const pulse=1+Math.sin(elapsed*3+f.pulse)*.09;
-    ctx.shadowColor=f.color;ctx.shadowBlur=12;
-    ctx.fillStyle=f.color;ctx.beginPath();ctx.arc(x,y,f.r*pulse,0,TAU);ctx.fill();
-    ctx.shadowBlur=0;ctx.fillStyle='#ffffff88';ctx.beginPath();ctx.arc(x-f.r*.3,y-f.r*.35,Math.max(1.5,f.r*.22),0,TAU);ctx.fill();
+    if(f.type==='energy'){
+      ctx.save();
+      ctx.translate(x,y);
+      ctx.rotate(elapsed*1.1+f.pulse);
+      ctx.shadowColor='#35e9e3';ctx.shadowBlur=20;
+      ctx.fillStyle='#1bbfc4';ctx.beginPath();ctx.arc(0,0,f.r*1.12*pulse,0,TAU);ctx.fill();
+      ctx.fillStyle='#baffff';ctx.strokeStyle='#eaffff';ctx.lineWidth=1.5;
+      ctx.beginPath();ctx.moveTo(2,-7);ctx.lineTo(-4,1);ctx.lineTo(0,1);ctx.lineTo(-2,7);ctx.lineTo(5,-2);ctx.lineTo(1,-2);ctx.closePath();ctx.fill();ctx.stroke();
+      ctx.restore();
+    }else{
+      ctx.shadowColor=f.color;ctx.shadowBlur=12;
+      ctx.fillStyle=f.color;ctx.beginPath();ctx.arc(x,y,f.r*pulse,0,TAU);ctx.fill();
+      ctx.shadowBlur=0;ctx.fillStyle='#ffffff88';ctx.beginPath();ctx.arc(x-f.r*.3,y-f.r*.35,Math.max(1.5,f.r*.22),0,TAU);ctx.fill();
+    }
   }
   for(const p of particles){
     ctx.globalAlpha=Math.max(0,p.life/.45);ctx.fillStyle=p.color;
@@ -804,6 +832,21 @@ function draw(){
     ctx.beginPath();ctx.arc(cx,cy,magnetRadius,0,TAU);ctx.fill();ctx.stroke();ctx.restore();
   }
   ctx.save();ctx.translate(cx,cy);ctx.rotate(angle);
+  if(sprintHeld&&stamina>0&&running&&!paused){
+    const flamePulse=1+Math.sin(elapsed*34)*.16;
+    const flameLength=17*flamePulse;
+    const flame=ctx.createLinearGradient(10,0,12+flameLength,0);
+    flame.addColorStop(0,'#fff6a0');flame.addColorStop(.38,'#ffb52e');flame.addColorStop(1,'#ff5a22');
+    ctx.save();
+    ctx.globalAlpha=.92;
+    ctx.shadowColor='#ff8a24';ctx.shadowBlur=15;
+    ctx.fillStyle=flame;
+    ctx.beginPath();
+    ctx.moveTo(9,-5.5);ctx.quadraticCurveTo(18,-3.5,12+flameLength,0);
+    ctx.quadraticCurveTo(18,3.5,9,5.5);ctx.quadraticCurveTo(13,0,9,-5.5);
+    ctx.closePath();ctx.fill();
+    ctx.restore();
+  }
   // Mírně větší hlava s dvěma malými světlými očima.
   ctx.fillStyle=skin.color;
   ctx.beginPath();
@@ -1033,6 +1076,14 @@ $('rangeBtn').addEventListener('click',()=>{
   coins-=cost;rangeLevel++;updateMoney();persist();
   toast(tr('rangeToast').replace('{n}',(rangeLevel*0.5).toLocaleString(language==='en'?'en-US':'cs-CZ')));
 });
+$('staminaBtn').addEventListener('click',()=>{
+  if(staminaLevel>=MAX_STAMINA_LEVEL)return;
+  const cost=[100,250,500,900,1500][staminaLevel];if(coins<cost)return;
+  coins-=cost;staminaLevel++;
+  MAX_STAMINA=BASE_MAX_STAMINA+staminaLevel*15;
+  stamina=Math.min(MAX_STAMINA,stamina+15);
+  updateStaminaHud();updateMoney();persist();toast(tr('staminaToast'));
+});
 function renderSkins(){
   $('skinCoins').textContent=coins;
   const list=$('skinList');list.innerHTML='';
@@ -1115,7 +1166,7 @@ async function logoutAccount(){
   if(error){accountMessage('Odhlášení se nepovedlo: '+error.message);return;}
   authUser=null;updateAccountUI();accountMessage('Byl jsi odhlášen.');
 }
-function currentProgress(){return {coins,selectedSkin,unlocked:[...unlocked],trailUnlocked:[...trailUnlocked],selectedTrail,speedLevel,incomeLevel,agilityLevel,rangeLevel,musicOn,totalXp,bestLength,gameState:currentGameState()};}
+function currentProgress(){return {coins,selectedSkin,unlocked:[...unlocked],trailUnlocked:[...trailUnlocked],selectedTrail,speedLevel,incomeLevel,agilityLevel,rangeLevel,staminaLevel,musicOn,totalXp,bestLength,gameState:currentGameState()};}
 function applyProgress(p){
   if(!p||typeof p!=='object')return;
   if(Number.isFinite(Number(p.coins)))coins=Math.max(0,Number(p.coins));
@@ -1130,6 +1181,10 @@ function applyProgress(p){
   incomeLevel=Math.min(MAX_UPGRADE_LEVEL,Math.max(0,Number(p.incomeLevel)||0));
   agilityLevel=Math.min(MAX_UPGRADE_LEVEL,Math.max(0,Number(p.agilityLevel)||0));
   rangeLevel=Math.min(MAX_RANGE_LEVEL,Math.max(0,Number(p.rangeLevel)||0));
+  staminaLevel=Math.min(MAX_STAMINA_LEVEL,Math.max(0,Number(p.staminaLevel)||0));
+  MAX_STAMINA=BASE_MAX_STAMINA+staminaLevel*15;
+  stamina=Math.min(stamina,MAX_STAMINA);
+  updateStaminaHud();
   if(typeof p.musicOn==='boolean')musicOn=p.musicOn;
   totalXp=Math.max(0,Number(p.totalXp)||0);
   bestLength=Math.max(START_SNAKE_LENGTH,Number(p.bestLength)||START_SNAKE_LENGTH);
