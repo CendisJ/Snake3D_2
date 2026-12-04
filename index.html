@@ -991,7 +991,7 @@ $('settingsBtn').addEventListener('click',()=>{updateMusicButton();showPanel('se
 $('skinsBack').addEventListener('click',()=>showPanel('mainPanel'));
 $('trailsBack').addEventListener('click',()=>showPanel('mainPanel'));
 $('settingsBack').addEventListener('click',()=>showPanel('mainPanel'));
-$('accountBtn').addEventListener('click',()=>{updateAccountUI();showPanel('accountPanel');});
+$('accountBtn').addEventListener('click',async()=>{showPanel('accountPanel');if(cloud){try{const {data}=await cloud.auth.getSession();authUser=data.session?.user||null;}catch(e){}}updateAccountUI();});
 $('accountBack').addEventListener('click',()=>showPanel('mainPanel'));
 let leaderboardCategory='xp';
 function setLeaderboardTab(category){
@@ -1134,6 +1134,7 @@ function updateAccountUI(){
   $('registerBtn').style.display=signedIn?'none':'block';
   $('loginBtn').style.display=signedIn?'none':'block';
   $('logoutBtn').style.display=signedIn?'block':'none';
+  $('resetProgressBtn').hidden=!signedIn;
   $('resetProgressBtn').style.display=signedIn?'block':'none';
   $('resetProgressBtn').textContent=tr('resetProgress');
   if(signedIn) accountMessage(language==='en'?'Signed in as: '+(authUser.email||'player')+'. Progress is saved online.':'Přihlášený účet: '+(authUser.email||'hráč')+'. Postup se ukládá online.');
