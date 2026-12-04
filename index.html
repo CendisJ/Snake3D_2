@@ -158,7 +158,7 @@ h2{font-size:28px;margin:6px 0 18px;color:#c7ffd0}
     <button id="registerBtn" style="width:100%;margin-top:10px">VYTVOŘIT ÚČET</button>
     <button id="loginBtn" style="width:100%;margin-top:10px">PŘIHLÁSIT SE</button>
     <button id="logoutBtn" style="width:100%;margin-top:10px;display:none">ODHLÁSIT SE</button>
-    <button id="resetProgressBtn" style="width:100%;margin-top:10px;display:none;background:#7d2929;border-color:#a94444">RESETOVAT POSTUP</button>
+    <button id="resetProgressBtn" hidden style="width:100%;margin-top:10px;background:#7d2929;border:1px solid #a94444;color:#fff;display:none">RESETOVAT POSTUP</button>
     <button class="back" id="accountBack">← ZPĚT</button>
   </div>
   <div class="panel" id="gameOverPanel" style="display:none">
@@ -991,7 +991,7 @@ $('settingsBtn').addEventListener('click',()=>{updateMusicButton();showPanel('se
 $('skinsBack').addEventListener('click',()=>showPanel('mainPanel'));
 $('trailsBack').addEventListener('click',()=>showPanel('mainPanel'));
 $('settingsBack').addEventListener('click',()=>showPanel('mainPanel'));
-$('accountBtn').addEventListener('click',async()=>{showPanel('accountPanel');if(cloud){try{const {data}=await cloud.auth.getSession();authUser=data.session?.user||null;}catch(e){}}updateAccountUI();});
+$('accountBtn').addEventListener('click',async()=>{showPanel('accountPanel');updateAccountUI();if(cloud){try{const {data}=await cloud.auth.getSession();authUser=data.session?.user||null;}catch(e){}updateAccountUI();}});
 $('accountBack').addEventListener('click',()=>showPanel('mainPanel'));
 let leaderboardCategory='xp';
 function setLeaderboardTab(category){
@@ -1134,9 +1134,11 @@ function updateAccountUI(){
   $('registerBtn').style.display=signedIn?'none':'block';
   $('loginBtn').style.display=signedIn?'none':'block';
   $('logoutBtn').style.display=signedIn?'block':'none';
-  $('resetProgressBtn').hidden=!signedIn;
-  $('resetProgressBtn').style.display=signedIn?'block':'none';
-  $('resetProgressBtn').textContent=tr('resetProgress');
+  const resetButton=$('resetProgressBtn');
+  resetButton.hidden=!signedIn;
+  resetButton.style.setProperty('display',signedIn?'block':'none','important');
+  resetButton.style.visibility=signedIn?'visible':'hidden';
+  resetButton.textContent=tr('resetProgress');
   if(signedIn) accountMessage(language==='en'?'Signed in as: '+(authUser.email||'player')+'. Progress is saved online.':'Přihlášený účet: '+(authUser.email||'hráč')+'. Postup se ukládá online.');
   else accountMessage(tr('accountSub'));
 }
