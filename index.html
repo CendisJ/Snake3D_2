@@ -158,6 +158,7 @@ h2{font-size:28px;margin:6px 0 18px;color:#c7ffd0}
     <button id="registerBtn" style="width:100%;margin-top:10px">VYTVOŘIT ÚČET</button>
     <button id="loginBtn" style="width:100%;margin-top:10px">PŘIHLÁSIT SE</button>
     <button id="logoutBtn" style="width:100%;margin-top:10px;display:none">ODHLÁSIT SE</button>
+    <button id="resetProgressBtn" style="width:100%;margin-top:10px;display:none;background:#7d2929;border-color:#a94444">RESETOVAT POSTUP</button>
     <button class="back" id="accountBack">← ZPĚT</button>
   </div>
   <div class="panel" id="gameOverPanel" style="display:none">
@@ -252,8 +253,8 @@ function resize(){
 window.addEventListener('resize',resize);resize();
 let language = (()=>{try{return localStorage.getItem('snakeInfiniteLanguage')||'cs';}catch(e){return 'cs';}})();
 const translations={
-cs:{settings:'⚙ NASTAVENÍ',settingsSub:'Nastavení hry',musicOn:'♫ HUDBA: ZAPNUTA',musicOff:'♫ HUDBA: VYPNUTA',musicInfo:'Hudba se spustí po zapnutí. Je vytvořená přímo pro tuto hru.',language:'JAZYK',back:'← ZPĚT',play:'▶ HRÁT',account:'👤 ÚČET',skins:'🎨 SKINS',trails:'✨ TRAILS',menu:'MENU',upgrades:'⬆ VYLEPŠENÍ',upgradeTitle:'⬆ VYLEPŠENÍ',upgradeSub:'Vylepši svého hada za jablíčka.',close:'ZAVŘÍT',pause:'Pauza',resume:'POKRAČOVAT',mainMenu:'HLAVNÍ MENU',description:'Sbírej kuličky. Vylepšuj hada. Prozkoumávej nekonečný svět.',move:'Pohyb: táhni prstem nebo myší směrem, kterým chceš jet.',leaderboard:'🏆 ŽEBŘÍČEK',top100:'Nejlepších 100 hráčů',loading:'Načítání žebříčku…',skinsSub:'Vyber si vzhled svého hada.',trailsSub:'Kupuj a vybírej efekty, které zůstávají za tvým hadem.',accountTitle:'👤 HRÁČSKÝ ÚČET',accountSub:'Přihlas se nebo si vytvoř účet. Postup se pak bude ukládat online.',nickname:'Přezdívka (při registraci)',email:'E-mail',password:'Heslo',register:'VYTVOŘIT ÚČET',login:'PŘIHLÁSIT SE',logout:'ODHLÁSIT SE',gameOverSub:'Tvůj had narazil! Zkus to znovu.',playAgain:'▶ HRÁT ZNOVU',apples:'🍎 JABLÍČKA:',selected:'VYBRÁNO',use:'POUŽÍT',speedToast:'Rychlost vylepšena!',incomeToast:'Všechny kuličky dávají více jablíček!',agilityToast:'Obratnost vylepšena!',rangeToast:'Range zvýšen na {n} bloků!',staminaToast:'Maximální stamina zvýšena!',energyToast:'+35 % STAMINY ⚡',staminaName:'Stamina',leaderError:'Online žebříček se nepodařilo načíst.',leaderLogin:'Pro zobrazení žebříčku se nejdřív přihlas v části ÚČET.',leaderEmpty:'Zatím tu nejsou žádní hráči.',leaderXp:'Pořadí podle celoživotních XP',leaderApples:'Pořadí podle jablíček',you:'TY',none:'Žádný',fire:'Oheň',rainbow:'Duhový',stars:'Hvězdy'},
-en:{settings:'⚙ SETTINGS',settingsSub:'Game settings',musicOn:'♫ MUSIC: ON',musicOff:'♫ MUSIC: OFF',musicInfo:'Music starts when enabled. It was created for this game.',language:'LANGUAGE',back:'← BACK',play:'▶ PLAY',account:'👤 ACCOUNT',skins:'🎨 SKINS',trails:'✨ TRAILS',menu:'MENU',upgrades:'⬆ UPGRADES',upgradeTitle:'⬆ UPGRADES',upgradeSub:'Upgrade your snake with apples.',close:'CLOSE',pause:'Paused',resume:'RESUME',mainMenu:'MAIN MENU',description:'Collect orbs. Upgrade your snake. Explore an endless world.',move:'Move: drag your finger or mouse in the direction you want to go.',leaderboard:'🏆 LEADERBOARD',top100:'Top 100 players',loading:'Loading leaderboard…',skinsSub:'Choose your snake appearance.',trailsSub:'Buy and choose effects that follow your snake.',accountTitle:'👤 PLAYER ACCOUNT',accountSub:'Log in or create an account to save your progress online.',nickname:'Nickname (for registration)',email:'Email',password:'Password',register:'CREATE ACCOUNT',login:'LOG IN',logout:'LOG OUT',gameOverSub:'Your snake crashed! Try again.',playAgain:'▶ PLAY AGAIN',apples:'🍎 APPLES:',selected:'SELECTED',use:'EQUIP',speedToast:'Speed upgraded!',incomeToast:'All orbs now give more apples!',agilityToast:'Agility upgraded!',rangeToast:'Range increased to {n} blocks!',staminaToast:'Maximum stamina increased!',energyToast:'+35% STAMINA ⚡',staminaName:'Stamina',leaderError:'Could not load the online leaderboard.',leaderLogin:'Log in in the ACCOUNT section to view the leaderboard.',leaderEmpty:'No players yet.',leaderXp:'Ranked by lifetime XP',leaderApples:'Ranked by apples',you:'YOU',none:'None',fire:'Fire',rainbow:'Rainbow',stars:'Stars'}
+cs:{settings:'⚙ NASTAVENÍ',settingsSub:'Nastavení hry',musicOn:'♫ HUDBA: ZAPNUTA',musicOff:'♫ HUDBA: VYPNUTA',musicInfo:'Hudba se spustí po zapnutí. Je vytvořená přímo pro tuto hru.',language:'JAZYK',back:'← ZPĚT',play:'▶ HRÁT',account:'👤 ÚČET',skins:'🎨 SKINS',trails:'✨ TRAILS',menu:'MENU',upgrades:'⬆ VYLEPŠENÍ',upgradeTitle:'⬆ VYLEPŠENÍ',upgradeSub:'Vylepši svého hada za jablíčka.',close:'ZAVŘÍT',pause:'Pauza',resume:'POKRAČOVAT',mainMenu:'HLAVNÍ MENU',description:'Sbírej kuličky. Vylepšuj hada. Prozkoumávej nekonečný svět.',move:'Pohyb: táhni prstem nebo myší směrem, kterým chceš jet.',leaderboard:'🏆 ŽEBŘÍČEK',top100:'Nejlepších 100 hráčů',loading:'Načítání žebříčku…',skinsSub:'Vyber si vzhled svého hada.',trailsSub:'Kupuj a vybírej efekty, které zůstávají za tvým hadem.',accountTitle:'👤 HRÁČSKÝ ÚČET',accountSub:'Přihlas se nebo si vytvoř účet. Postup se pak bude ukládat online.',nickname:'Přezdívka (při registraci)',email:'E-mail',password:'Heslo',register:'VYTVOŘIT ÚČET',login:'PŘIHLÁSIT SE',logout:'ODHLÁSIT SE',resetProgress:'RESETOVAT POSTUP',gameOverSub:'Tvůj had narazil! Zkus to znovu.',playAgain:'▶ HRÁT ZNOVU',apples:'🍎 JABLÍČKA:',selected:'VYBRÁNO',use:'POUŽÍT',speedToast:'Rychlost vylepšena!',incomeToast:'Všechny kuličky dávají více jablíček!',agilityToast:'Obratnost vylepšena!',rangeToast:'Range zvýšen na {n} bloků!',staminaToast:'Maximální stamina zvýšena!',energyToast:'+35 % STAMINY ⚡',staminaName:'Stamina',leaderError:'Online žebříček se nepodařilo načíst.',leaderLogin:'Pro zobrazení žebříčku se nejdřív přihlas v části ÚČET.',leaderEmpty:'Zatím tu nejsou žádní hráči.',leaderXp:'Pořadí podle celoživotních XP',leaderApples:'Pořadí podle jablíček',you:'TY',none:'Žádný',fire:'Oheň',rainbow:'Duhový',stars:'Hvězdy'},
+en:{settings:'⚙ SETTINGS',settingsSub:'Game settings',musicOn:'♫ MUSIC: ON',musicOff:'♫ MUSIC: OFF',musicInfo:'Music starts when enabled. It was created for this game.',language:'LANGUAGE',back:'← BACK',play:'▶ PLAY',account:'👤 ACCOUNT',skins:'🎨 SKINS',trails:'✨ TRAILS',menu:'MENU',upgrades:'⬆ UPGRADES',upgradeTitle:'⬆ UPGRADES',upgradeSub:'Upgrade your snake with apples.',close:'CLOSE',pause:'Paused',resume:'RESUME',mainMenu:'MAIN MENU',description:'Collect orbs. Upgrade your snake. Explore an endless world.',move:'Move: drag your finger or mouse in the direction you want to go.',leaderboard:'🏆 LEADERBOARD',top100:'Top 100 players',loading:'Loading leaderboard…',skinsSub:'Choose your snake appearance.',trailsSub:'Buy and choose effects that follow your snake.',accountTitle:'👤 PLAYER ACCOUNT',accountSub:'Log in or create an account to save your progress online.',nickname:'Nickname (for registration)',email:'Email',password:'Password',register:'CREATE ACCOUNT',login:'LOG IN',logout:'LOG OUT',resetProgress:'RESET PROGRESS',gameOverSub:'Your snake crashed! Try again.',playAgain:'▶ PLAY AGAIN',apples:'🍎 APPLES:',selected:'SELECTED',use:'EQUIP',speedToast:'Speed upgraded!',incomeToast:'All orbs now give more apples!',agilityToast:'Agility upgraded!',rangeToast:'Range increased to {n} blocks!',staminaToast:'Maximum stamina increased!',energyToast:'+35% STAMINA ⚡',staminaName:'Stamina',leaderError:'Could not load the online leaderboard.',leaderLogin:'Log in in the ACCOUNT section to view the leaderboard.',leaderEmpty:'No players yet.',leaderXp:'Ranked by lifetime XP',leaderApples:'Ranked by apples',you:'YOU',none:'None',fire:'Fire',rainbow:'Rainbow',stars:'Stars'}
 };
 function tr(key){return (translations[language]||translations.cs)[key]??translations.cs[key]??key;}
 function applyLanguage(){
@@ -1036,6 +1037,7 @@ $('leaderApplesBtn').addEventListener('click',()=>setLeaderboardTab('apples'));
 $('registerBtn').addEventListener('click',registerAccount);
 $('loginBtn').addEventListener('click',loginAccount);
 $('logoutBtn').addEventListener('click',logoutAccount);
+$('resetProgressBtn').addEventListener('click',resetAccountProgress);
 $('menuBtn').addEventListener('click',backToMenu);
 $('pauseBtn').addEventListener('click',togglePause);
 $('resumeBtn').addEventListener('click',togglePause);
@@ -1132,6 +1134,8 @@ function updateAccountUI(){
   $('registerBtn').style.display=signedIn?'none':'block';
   $('loginBtn').style.display=signedIn?'none':'block';
   $('logoutBtn').style.display=signedIn?'block':'none';
+  $('resetProgressBtn').style.display=signedIn?'block':'none';
+  $('resetProgressBtn').textContent=tr('resetProgress');
   if(signedIn) accountMessage(language==='en'?'Signed in as: '+(authUser.email||'player')+'. Progress is saved online.':'Přihlášený účet: '+(authUser.email||'hráč')+'. Postup se ukládá online.');
   else accountMessage(tr('accountSub'));
 }
@@ -1165,7 +1169,21 @@ async function logoutAccount(){
   await saveCloudProgress();
   const {error}=await cloud.auth.signOut();
   if(error){accountMessage('Odhlášení se nepovedlo: '+error.message);return;}
-  authUser=null;updateAccountUI();accountMessage('Byl jsi odhlášen.');
+  authUser=null;
+  STORE=GUEST_STORE;
+  applyProgress(loadSave());
+  updateAccountUI();accountMessage('Byl jsi odhlášen.');
+}
+async function resetAccountProgress(){
+  if(!authUser||!cloud)return;
+  const message=language==='en'?'Are you sure you want to permanently reset the progress of this account? This cannot be undone.':'Opravdu chceš natrvalo resetovat postup tohoto účtu? Tuto akci nelze vrátit zpět.';
+  if(!confirm(message))return;
+  clearTimeout(cloudSaveTimer);
+  resetProgressToDefaults();
+  persistLocalOnly();
+  accountMessage(language==='en'?'Resetting account progress…':'Resetuji postup účtu…');
+  await saveCloudProgress();
+  accountMessage(language==='en'?'Account progress has been reset.':'Postup účtu byl resetován.');
 }
 function currentProgress(){return {coins,selectedSkin,unlocked:[...unlocked],trailUnlocked:[...trailUnlocked],selectedTrail,speedLevel,incomeLevel,agilityLevel,rangeLevel,staminaLevel,musicOn,totalXp,bestLength,gameState:currentGameState()};}
 function applyProgress(p){
@@ -1199,18 +1217,30 @@ function persistLocalOnly(){
   save=currentProgress();
   try{localStorage.setItem(STORE,JSON.stringify(save));}catch(e){}
 }
+function resetProgressToDefaults(){
+  coins=0;selectedSkin=0;unlocked=new Set([0]);
+  trailUnlocked=new Set([0]);selectedTrail=0;
+  speedLevel=0;incomeLevel=0;agilityLevel=0;rangeLevel=0;staminaLevel=0;
+  MAX_STAMINA=BASE_MAX_STAMINA;stamina=MAX_STAMINA;musicOn=true;
+  totalXp=0;bestLength=START_SNAKE_LENGTH;
+  hasSavedRun=false;snake.length=START_SNAKE_LENGTH;snake.points=[];
+  worldX=0;worldY=0;angle=0;targetAngle=0;xp=0;
+  updateStaminaHud();updateMoney();updateMusicButton();
+}
 async function loadCloudProgress(){
   if(!cloud||!authUser)return;
+  STORE=GUEST_STORE+'_user_'+authUser.id;
   cloudLoading=true;
   const {data,error}=await cloud.from('game_profiles').select('progress,nickname').eq('user_id',authUser.id).maybeSingle();
   cloudLoading=false;
   if(error){accountMessage('Účet je přihlášený, ale načtení postupu selhalo: '+error.message);return;}
   if(data?.progress&&Object.keys(data.progress).length){applyProgress(data.progress);}
-  else {await saveCloudProgress();}
+  else {resetProgressToDefaults();await saveCloudProgress();}
 }
 async function saveCloudProgress(){
   if(!cloud||!authUser||cloudLoading)return;
-  const {error}=await cloud.from('game_profiles').update({progress:currentProgress(),updated_at:new Date().toISOString()}).eq('user_id',authUser.id);
+  const profile={user_id:authUser.id,progress:currentProgress(),nickname:authUser.user_metadata?.nickname||authUser.email||'Player',updated_at:new Date().toISOString()};
+  const {error}=await cloud.from('game_profiles').upsert(profile,{onConflict:'user_id'});
   if(error)accountMessage('Online uložení se nepovedlo: '+error.message);
 }
 function queueCloudSave(){
